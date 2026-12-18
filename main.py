@@ -101,12 +101,12 @@ def init_and_read_ledger(spreadsheet_id: str):
     return history_ws, schedule_ws, used_titles, used_urls, recent_categories[-21:]
 
 
-def fetch_wikipedia_candidates_with_images(used_urls: set, target_count: int = 8):
+def fetch_wikipedia_candidates_with_images(used_urls: set, target_count: int = 6):
     candidates = []
     seen_in_run = set()
     attempts = 0
 
-    while len(candidates) < target_count and attempts < 60:
+    while len(candidates) < target_count and attempts < 15:
         attempts += 1
         try:
             resp = requests.get(
@@ -116,7 +116,7 @@ def fetch_wikipedia_candidates_with_images(used_urls: set, target_count: int = 8
                     "format": "json",
                     "generator": "random",
                     "grnnamespace": 0,
-                    "grnlimit": 10,
+                    "grnlimit": 20,
                     "prop": "pageimages|extracts|info",
                     "pithumbsize": 800,
                     "explaintext": 1,
@@ -126,6 +126,10 @@ def fetch_wikipedia_candidates_with_images(used_urls: set, target_count: int = 8
                 headers=HEADERS,
                 timeout=15,
             )
+            if resp.status_code == 429:
+                print("[WARN] Wikipedia 429制限のため3秒待機します...")
+                time.sleep(3)
+                continue
             resp.raise_for_status()
             pages = resp.json().get("query", {}).get("pages", {})
             for _, page in pages.items():
@@ -152,7 +156,8 @@ def fetch_wikipedia_candidates_with_images(used_urls: set, target_count: int = 8
                     break
         except Exception as e:
             print(f"[WARN] Wikipedia API取得エラー: {e}")
-        time.sleep(0.2)
+            time.sleep(2)
+        time.sleep(1.5)
 
     return candidates
 
@@ -187,7 +192,7 @@ def generate_bundle_with_gemini(candidates: list[dict], preferred_cats: list[str
         + "\n".join(cand_text)
     )
 
-    models_to_try = ["gemini-2.5-flash", "gemini-2.0-flash"]
+    models_to_try = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = None
     for model_name in models_to_try:
         try:
@@ -350,7 +355,6 @@ def record_to_ledger(history_ws, schedule_ws, now_jst: datetime.datetime, render
 
 
 def main():
-    # 引数 --send-line が渡された場合は、直前にGitHubへpushされた最新画像をLINEに送信する
     if len(sys.argv) > 1 and sys.argv[1] == "--send-line":
         with open("output/latest_filename.txt", "r", encoding="utf-8") as f:
             filename = f.read().strip()
@@ -364,7 +368,7 @@ def main():
     spreadsheet_id = os.environ["SPREADSHEET_ID"]
 
     history_ws, schedule_ws, used_titles, used_urls, recent_cats = init_and_read_ledger(spreadsheet_id)
-    candidates = fetch_wikipedia_candidates_with_images(used_urls=used_urls, target_count=8)
+    candidates = fetch_wikipedia_candidates_with_images(used_urls=used_urls, target_count=6)
     if len(candidates) < 3:
         raise RuntimeError("画像付きのWikipedia候補が3件以上取得できませんでした。")
 
