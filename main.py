@@ -13,6 +13,11 @@ from renderer import build_render_data, render_png_from_data
 from searcher import select_main_and_mini_and_tomorrow
 from writer import generate_bundle_with_gemini
 
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
+
 JST = ZoneInfo("Asia/Tokyo")
 RENDER_DATA_PATH = os.path.join("output", "latest_render_data.json")
 MAX_KEEP_PNGS = 14
@@ -50,7 +55,6 @@ def init_and_read_ledger(spreadsheet_id: str, today_str: str):
         else:
             schedule_ws = sh.worksheet("配信予定")
 
-        # 配信履歴の読込
         for r in history_ws.get_all_values()[1:]:
             if len(r) >= 4:
                 if r[1]:
@@ -62,7 +66,6 @@ def init_and_read_ledger(spreadsheet_id: str, today_str: str):
             if len(r) >= 6 and r[5]:
                 used_qids.add(r[5])
 
-        # 配信予定タブから「未配信（予約済み）」の予約を優先読込（今日以前の日付を優先）
         sched_rows = schedule_ws.get_all_values()
         for row_idx, r in enumerate(sched_rows[1:], start=2):
             if len(r) >= 7 and r[6].strip() == "予約済み" and r[3].strip() and r[4].strip():
@@ -82,10 +85,9 @@ def init_and_read_ledger(spreadsheet_id: str, today_str: str):
                     "url": r[5].strip(),
                     "image_search_queries": queries,
                 })
-        # 本日予定を先頭にソート
         scheduled_items.sort(key=lambda x: (x["date"] != today_str, x["date"]))
     except Exception as e:
-        print(f"[WARN] 台帳読み込み/初期化スキップ: {e}")
+        print(f"[WARN] 台帳読み込み/初期化スキップ: {e}", flush=True)
 
     return history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_categories[-21:], scheduled_items
 
@@ -99,7 +101,7 @@ def send_line_broadcast_image(image_url: str):
     resp = requests.post("https://api.line.me/v2/bot/message/broadcast", headers=headers, json=payload, timeout=20)
     if resp.status_code != 200:
         raise RuntimeError(f"LINE Broadcast送信失敗 ({resp.status_code}): {resp.text}")
-    print(f"[INFO] LINE Broadcast画像配信に成功しました: {image_url}")
+    print(f"[INFO] LINE Broadcast画像配信に成功しました: {image_url}", flush=True)
 
 
 def record_to_ledger(
@@ -117,34 +119,37 @@ def record_to_ledger(
     try:
         if history_ws is not None:
             for art in render_data["articles"]:
-                history_ws.append_row([date_only, art["category"], art["title"], art["url"], art["image_url"], art.get("qid", "")])
+                img_val = art["image_url"] if art["image_url"] else "SVG挿絵"
+                history_ws.append_row([date_only, art["category"], art["title"], art["url"], img_val, art.get("qid", "")])
             if render_data.get("mini_trivia"):
                 m = render_data["mini_trivia"]
-                history_ws.append_row([date_only, "ちょこっと雑学", m["title"], m["url"], m["image_url"], m.get("qid", "")])
+                m_img_val = m["image_url"] if m["image_url"] else "SVG挿絵"
+                history_ws.append_row([date_only, "ちょこっと雑学", m["title"], m["url"], m_img_val, m.get("qid", "")])
 
         if schedule_ws is not None:
-            # 今回消費した予約を「配信済み」に更新
             for sch in consumed_scheduled[:3]:
                 try:
                     schedule_ws.update_cell(sch["row_idx"], 7, "配信済み")
                 except Exception:
                     pass
-            # 明日の雑学3選（実在記事情報付き）を「予約済み」として登録
-            for idx, item in enumerate(tomorrow_reserved):
-                p_title = tomorrow_preview_titles[idx] if idx < len(tomorrow_preview_titles) else item["wiki_title"]
+            for idx, item in enumerate(tomorrow_reserved[:3]):
+                lang = item.get("effective_lang", item["lang"])
+                wiki_title = item.get("effective_title", item["wiki_title"])
+                url = item.get("effective_url", item.get("url", ""))
+                p_title = tomorrow_preview_titles[idx] if idx < len(tomorrow_preview_titles) else wiki_title
                 schedule_ws.append_row([
                     tomorrow_only,
                     item.get("category", "奇妙な事物・珍現象"),
                     p_title,
-                    item["lang"],
-                    item["wiki_title"],
-                    item.get("url", ""),
+                    lang,
+                    wiki_title,
+                    url,
                     "予約済み",
                     json.dumps(item.get("image_search_queries", []), ensure_ascii=False),
                 ])
-        print("[INFO] スプレッドシート台帳へ記録・予約更新しました。")
+        print("[INFO] スプレッドシート台帳へ記録・予約更新しました。", flush=True)
     except Exception as e:
-        print(f"[WARN] 台帳への記録に失敗しました: {e}")
+        print(f"[WARN] 台帳への記録に失敗しました: {e}", flush=True)
 
 
 def cleanup_old_pngs(output_dir: str = "output", keep_count: int = MAX_KEEP_PNGS):
@@ -172,7 +177,7 @@ def main():
             render_data = json.load(f)
         out_path = os.path.join("output", "preview_render.png")
         render_png_from_data(render_data, out_path)
-        print(f"[INFO] 描画のみ再実行完了: {out_path}")
+        print(f"[INFO] 描画のみ再実行完了: {out_path}", flush=True)
         return
 
     now_jst = datetime.datetime.now(JST)
@@ -208,7 +213,7 @@ def main():
     record_to_ledger(
         history_ws, schedule_ws, now_jst, render_data, scheduled_items, tomorrow_reserved, bundle.tomorrow_preview_titles
     )
-    print(f"[INFO] 画像生成完了: {out_path}")
+    print(f"[INFO] 画像生成完了: {out_path}", flush=True)
 
 
 if __name__ == "__main__":
