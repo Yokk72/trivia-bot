@@ -114,8 +114,8 @@ def render_png_from_data(render_data: dict, out_path: str):
         () => {
             const root = document.documentElement;
             const pageEl = document.querySelector('.newspaper-page');
-            const topLeft = document.querySelector('.top-left-col');
             const topRight = document.querySelector('.top-right-content');
+            const topFig = document.querySelector('.top-fig');
             const topImg = document.querySelector('.top-fig img');
             const topHeader = document.querySelector('.top-left-col .article-header');
             const topCap = document.querySelector('.top-fig .caption');
@@ -136,28 +136,63 @@ def render_png_from_data(render_data: dict, out_path: str):
                 });
             }
 
+            function fitCaptionsKeepFontSize() {
+                // 文字サイズ(15.5px)は維持したまま、1〜2文字だけはみ出す場合のみ字間をわずかに詰めて1行化
+                document.querySelectorAll('.caption').forEach(el => {
+                    el.style.whiteSpace = 'nowrap';
+                    el.style.letterSpacing = '0em';
+                    if (el.scrollWidth <= el.clientWidth + 1) return;
+                    let fitted = false;
+                    for (let ls = -0.01; ls >= -0.07; ls -= 0.01) {
+                        el.style.letterSpacing = ls.toFixed(2) + 'em';
+                        if (el.scrollWidth <= el.clientWidth + 1) {
+                            fitted = true;
+                            break;
+                        }
+                    }
+                    if (!fitted) {
+                        // どうしても収まらない極端な例外のみ折り返して文字切れを防ぐ
+                        el.style.letterSpacing = '0em';
+                        el.style.whiteSpace = 'normal';
+                    }
+                });
+            }
+
             function optimizeTopRow() {
                 topImg.style.height = 'auto';
                 topImg.classList.remove('auto-crop');
-                let bestPct = 50, bestDiff = Infinity;
-                for (let pct = 42; pct <= 56; pct += 2) {
+
+                // 案B：左幅 42%〜60% を探索（align-items:stretch下でも自然高さを正しく計測）
+                let bestPct = 52, bestDiff = Infinity;
+                for (let pct = 42; pct <= 60; pct += 2) {
                     root.style.setProperty('--top-left-pct', pct + '%');
                     fitTitles();
-                    const diff = Math.abs(topLeft.getBoundingClientRect().height - topRight.getBoundingClientRect().height);
-                    if (diff < bestDiff) { bestDiff = diff; bestPct = pct; }
+                    const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + topFig.getBoundingClientRect().height;
+                    const rightH = topRight.getBoundingClientRect().height;
+                    const diff = Math.abs(naturalLeftH - rightH);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestPct = pct;
+                    }
                 }
                 root.style.setProperty('--top-left-pct', bestPct + '%');
                 fitTitles();
 
-                const leftH = topLeft.getBoundingClientRect().height;
+                // 縦長写真などで左コンテンツが右側本文より45px以上飛び出す場合のみ自然トリミング
+                const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + topFig.getBoundingClientRect().height;
                 const rightH = topRight.getBoundingClientRect().height;
-                if (leftH - rightH > 45) {
+                if (naturalLeftH - rightH > 45) {
                     root.style.setProperty('--top-left-pct', '50%');
                     fitTitles();
-                    const targetH = Math.max(280, Math.round(topRight.getBoundingClientRect().height - topHeader.getBoundingClientRect().height - topCap.getBoundingClientRect().height - 16));
+                    const targetH = Math.max(
+                        280,
+                        Math.round(topRight.getBoundingClientRect().height - topHeader.getBoundingClientRect().height - topCap.getBoundingClientRect().height - 16)
+                    );
                     topImg.style.height = targetH + 'px';
                     topImg.classList.add('auto-crop');
+                    bestPct = 50;
                 }
+                return bestPct;
             }
 
             function optimizeBottomRow() {
@@ -194,8 +229,9 @@ def render_png_from_data(render_data: dict, out_path: str):
                 if (err < bestRatioErr) { bestRatioErr = err; bestWidth = w; }
             }
             root.style.setProperty('--page-width', bestWidth + 'px');
-            optimizeTopRow();
+            const topLeftPct = optimizeTopRow();
             optimizeBottomRow();
+            fitCaptionsKeepFontSize();
 
             const previewItems = Array.from(document.querySelectorAll('.preview-item'));
             let finalPreviewFs = 32;
@@ -213,11 +249,12 @@ def render_png_from_data(render_data: dict, out_path: str):
                 width: pageEl.offsetWidth,
                 height: pageEl.offsetHeight,
                 ratio: +(pageEl.offsetHeight / pageEl.offsetWidth).toFixed(2),
+                topLeftPct: topLeftPct,
                 previewFs: finalPreviewFs
             };
         }
         """)
 
-        print(f"[INFO] Auto-Layout最適化結果: {layout_stats}")
+        print(f"[INFO] Auto-Layout最適化結果: {layout_stats}", flush=True)
         page.locator(".newspaper-page").screenshot(path=out_path, type="png")
         browser.close()
