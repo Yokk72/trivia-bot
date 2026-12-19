@@ -104,6 +104,14 @@ def send_line_broadcast_image(image_url: str):
     print(f"[INFO] LINE Broadcast画像配信に成功しました: {image_url}", flush=True)
 
 
+def _format_ledger_image_val(image_url: str) -> str:
+    if not image_url:
+        return "画像なし"
+    if image_url.startswith("data:"):
+        return "AIイラスト"
+    return image_url
+
+
 def record_to_ledger(
     history_ws,
     schedule_ws,
@@ -119,12 +127,16 @@ def record_to_ledger(
     try:
         if history_ws is not None:
             for art in render_data["articles"]:
-                img_val = art["image_url"] if art["image_url"] else "SVG挿絵"
-                history_ws.append_row([date_only, art["category"], art["title"], art["url"], img_val, art.get("qid", "")])
+                history_ws.append_row([
+                    date_only, art["category"], art["title"], art["url"],
+                    _format_ledger_image_val(art.get("image_url", "")), art.get("qid", "")
+                ])
             if render_data.get("mini_trivia"):
                 m = render_data["mini_trivia"]
-                m_img_val = m["image_url"] if m["image_url"] else "SVG挿絵"
-                history_ws.append_row([date_only, "ちょこっと雑学", m["title"], m["url"], m_img_val, m.get("qid", "")])
+                history_ws.append_row([
+                    date_only, "ちょこっと雑学", m["title"], m["url"],
+                    _format_ledger_image_val(m.get("image_url", "")), m.get("qid", "")
+                ])
 
         if schedule_ws is not None:
             for sch in consumed_scheduled[:3]:
