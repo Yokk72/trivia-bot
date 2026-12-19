@@ -1,113 +1,111 @@
 {
   "date_str": "2026.12.19",
+  "edition_str": "土曜日・朝刊",
   "tomorrow_str": "2026.12.20",
   "articles": [
     {
-      "category": "奇妙な事物・珍現象",
-      "title": "街を襲ったビールの津波",
-      "keyfact_col1": "発酵で大樽が破裂",
-      "keyfact_col2": "八人が濁流に呑まれ",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Horseshoe_Brewery%2C_London%2C_c._1800.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%AD%E3%83%B3%E3%83%89%E3%83%B3%E3%83%93%E3%83%BC%E3%83%AB%E6%B4%AA%E6%B0%B4",
-      "qid": "Q2783102",
-      "caption": "事故を起こしたホースシュー醸造所",
+      "category": "文化・風習",
+      "title": "急斜面を転がるチーズを追え",
+      "keyfact_col1": "時速百十二キロの塊",
+      "keyfact_col2": "二百年以上続く奇祭",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg/1280px-A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%BC%E3%82%BA%E8%BB%A2%E3%81%8C%E3%81%97%E7%A5%AD%E3%82%8A",
+      "qid": "Q240682",
+      "caption": "クーパーズヒルの急斜面を滑り落ちる競技者たち",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "1814年10月17日、英ロンドンのセント・ジャイルズ教区にある<span class=\"hl\">ホースシュー醸造所</span>で前代未聞の事故が起きた。午後4時半頃、従業員が大樽の箍の外れを発見したが、年に数回あることとして修理は後回しにされた。これが大惨事の発端となる。"
+          "html": "イングランドのクーパーズヒルでは、春の休日に丸型の<span class=\"hl\">ダブルグロスターチーズ</span>を丘の頂上から転がす伝統行事が行われている。急な斜面を猛スピードで滑り落ちる塊を追いかけ、ふもとの決勝線へ最初に飛び込んだ者がそのチーズを手にできる。"
         },
         {
           "type": "paragraph",
-          "html": "手紙で修理を頼んでいた1時間後、発酵による内圧で巨大な樽が突如破裂した。衝撃で周囲のビール樽も次々に連鎖破壊され、数千バレルもの黒ビールが<span class=\"hl\">津波</span>となって屋外の貧民街へ噴出。二棟の家屋を全壊させ、隣接するパブの壁を押し倒した。"
+          "html": "一秒先に放たれたチーズは<span class=\"hl\">時速百十二キロメートル</span>にも達し、観客をなぎ倒す勢いとなるため追いつくことは至難の業だ。レース前には最寄りの酒場で競技者が景気づけの一杯をあおり、レース後には疲労回復に集う光景が風物詩となっている。"
         },
         {
           "type": "subhead",
-          "text": "陪審は天災と認定"
+          "text": "有料化に怒る参加者たち"
         },
         {
           "type": "paragraph",
-          "html": "激流は家を直撃し、お茶をしていた母娘や地下室の葬儀に集まっていた参列者ら計八名が溺死や圧死で命を落とした。事故の二日後に開かれた調査の陪審は、この悲劇を<span class=\"hl\">天災</span>と評決し、醸造所は遺族への賠償責任を免除された。"
-        },
-        {
-          "type": "paragraph",
-          "html": "一時は巨額の納税済み物品税で事業継続が危ぶまれたが、英国議会への請願により税金は返還された。工場は1922年に解体され、ビールの津波が押し寄せた跡地には現在、巨大な劇場である<span class=\"hl\">ドミニオン・シアター</span>が静かに建っている。"
+          "html": "祭りの起源には偶然説や古代の異教信仰説もあるが、証拠はない。年々人気を博し二〇〇九年には一万五千人近くが殺到した。安全対策として有料席の設置や<span class=\"hl\">参加費徴収</span>が計画されたが、反発した人々から脅迫状が届く騒動に発展し運営中止に追い込まれた。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「ロンドンビール洪水」",
-      "source_image": "画像 Unknown authorUnknown author / Wikimedia Commons / Public domain"
-    },
-    {
-      "category": "動物・昆虫",
-      "title": "砲弾を運んだ兵隊ヒグマ",
-      "keyfact_col1": "伍長の階級と手帳",
-      "keyfact_col2": "山岳戦で弾薬を運搬",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Wojtek_the_bear.jpg/1280px-Wojtek_the_bear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%B4%E3%82%A9%E3%82%A4%E3%83%86%E3%82%AF_(%E5%85%B5%E9%9A%8A%E3%82%AF%E3%83%9E)",
-      "qid": "Q1055802",
-      "caption": "弾薬補給中隊の紋章となった兵隊クマ",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "1942年、イランの山中で親を亡くした<span class=\"hl\">シリアヒグマ</span>の幼獣が、缶詰数個と引き換えに連合軍のポーランド陸軍に引き取られた。ヴォイテクと名付けられた小グマは、空のウォッカ瓶に入れたミルクを飲んで育ち、兵士と相撲を取るまでに成長した。"
-        },
-        {
-          "type": "paragraph",
-          "html": "部隊のマスコットとなった彼は、輸送船に乗るために正規の兵士として徴兵された。軍籍番号と<span class=\"hl\">軍隊手帳</span>が与えられ、正式な伍長となったのである。テントで人間と寝床を共にし、配給されたビールを飲み、好物のタバコを器用に吸って暮らした。"
-        },
-        {
-          "type": "subhead",
-          "text": "激戦地で砲弾を運ぶ"
-        },
-        {
-          "type": "paragraph",
-          "html": "過酷を極めた<span class=\"hl\">モンテ・カッシーノの戦い</span>において、ヴォイテクは第22弾薬補給中隊の一員として実戦に投入された。険しい山岳地帯の足場でも重い弾薬箱を決して落とさずに運び続け、部隊の公式シンボルは「砲弾を持つクマ」に改称された。"
-        },
-        {
-          "type": "paragraph",
-          "html": "大戦が終結すると、彼は部隊と共に<span class=\"hl\">スコットランド</span>へ渡り、地元の住民や報道陣の間で人気者となった。動物園で余生を過ごした退役後も、訪れた元戦友たちがポーランド語で声をかけると、嬉しそうに応えてタバコをねだったという。"
-        }
-      ],
-      "source_wiki": "Wikipedia（日本語版）「ヴォイテク (兵隊クマ)」",
-      "source_image": "画像 Imperial War Museum / Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（日本語版）「チーズ転がし祭り」",
+      "source_image": "画像:Dave Farrance / Wikimedia Commons / CC BY-SA 3.0"
     },
     {
       "category": "歴史・考古学",
-      "title": "一頭の豚が引き起こした戦争",
-      "keyfact_col1": "境界線が曖昧な島",
-      "keyfact_col2": "唯一の犠牲者は豚",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/13/PigWar-boundaries.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%96%E3%82%BF%E6%88%A6%E4%BA%89_(%E3%82%B5%E3%83%B3%E3%83%95%E3%82%A2%E3%83%B3%E8%AB%B8%E5%B3%B6)",
-      "qid": "Q1064335",
-      "caption": "サンフアン諸島で対峙した米英の駐屯地",
+      "title": "長剣と弓で駆けた英国将校",
+      "keyfact_col1": "敵下士官を弓で射倒す",
+      "keyfact_col2": "四十二名の捕虜を獲得",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Jackchurchill.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B8%E3%83%A3%E3%83%83%E3%82%AF%E3%83%BB%E3%83%81%E3%83%A3%E3%83%BC%E3%83%81%E3%83%AB",
+      "qid": "Q1099149",
+      "caption": "剣を手にして訓練を指揮するジャック・チャーチル",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "1859年、北米太平洋岸の<span class=\"hl\">サンフアン諸島</span>で、米英両大国が一触即発の軍事対立に突入した。事の発端は1846年の<span class=\"hl\">オレゴン条約</span>である。国境の海峡の記述が曖昧だったため、アメリカとイギリスの双方が島々の領有権を激しく主張していた。"
+          "html": "自動火器が普及した第二次世界大戦の最前線に、中世の如き弓矢と大剣を携えて出撃した風変わりな軍人がいた。英国陸軍の<span class=\"hl\">ジャック・チャーチル</span>中佐である。彼は「士官たる者は剣を持たずに戦場へ赴くべきではない」という確固たる信念を抱いていた。"
         },
         {
           "type": "paragraph",
-          "html": "島では英<span class=\"hl\">ハドソン湾会社</span>がヒツジの放牧を営む一方、アメリカ人入植者も移住して緊張が高まっていた。条約締結から13年後の6月15日、米農民の畑に英国側の豚が侵入しジャガイモを荒らしたため、怒った農民がその豚を銃で射殺してしまった。"
+          "html": "一九四〇年五月の戦闘において、彼は<span class=\"hl\">ロングボウ</span>で矢を放ちドイツ軍の下士官を倒した。大戦中に弓で敵を殺傷した記録が残る唯一の英国軍人となった彼は、危険な任務を求めてコマンド部隊へ志願し、各地の過酷な奇襲作戦へと身を投じていく。"
         },
         {
           "type": "subhead",
-          "text": "人命失われず平和的解決"
+          "text": "戦場に響くバグパイプ"
         },
         {
           "type": "paragraph",
-          "html": "英側が農民の逮捕を警告したことで米陸軍が出動し、英海軍も軍艦を派遣して数千人規模の兵力が対峙する事態へ発展した。しかし現地の指揮官らは冷静さを保ち、豚一頭のために戦端を開く愚を避けて威嚇合戦に留め、共同軍事占領へと移行した。"
-        },
-        {
-          "type": "paragraph",
-          "html": "最終的に1872年、<span class=\"hl\">ドイツ皇帝</span>による仲裁で島はアメリカ領と裁定され、十数年に及ぶ対立は幕を閉じた。大英帝国と合衆国が正規軍を動員して正面衝突しかけたこの国際紛争において、流血を被った<span class=\"hl\">唯一の犠牲者</span>は、畑で撃たれた豚だけであった。"
+          "html": "青年期に映画出演や世界大会出場を果たすほどのアーチェリーとバグパイプの腕前を持っていた彼は、ノルウェー上陸作戦でも楽器を奏でてから手榴弾を投じた。腰に名刀<span class=\"hl\">クレイモア</span>を提げて侵攻したイタリア戦線では、実に四十二名もの捕虜を捕らえた。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「ブタ戦争 (サンフアン諸島)」",
-      "source_image": "画像 Pfly / Wikimedia Commons / CC BY-SA 3.0"
+      "source_wiki": "Wikipedia（日本語版）「ジャック・チャーチル」",
+      "source_image": "画像:Wikimedia Commons / Public domain"
+    },
+    {
+      "category": "奇妙な事物・珍現象",
+      "title": "すべてを飲み込む飢餓の身体",
+      "keyfact_col1": "十五人分を平らげる胃",
+      "keyfact_col2": "軍事機密運ぶ便の諜報",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/M%C3%A9moire_sur_la_polyphagie_I.jpg/1280px-M%C3%A9moire_sur_la_polyphagie_I.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%A9%E3%83%BC%E3%83%AB_(%E8%8A%B8%E4%BA%BA)",
+      "qid": "Q456200",
+      "caption": "ペルシー男爵が著した過食症に関する医学論文の扉絵",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "十八世紀末のフランスに、底知れぬ食欲を抱えた<span class=\"hl\">タラール</span>という芸人がいた。十代で雄牛の四分の一を一日で平らげ、親に家を追い出された彼は、石やコルク、生きた動物を丸呑みする大道芸で日銭を稼ぎ、やがてフランス革命軍の一兵卒となった。"
+        },
+        {
+          "type": "paragraph",
+          "html": "軍用食を通常の四倍与えられても飢餓感は収まらず、入院先の医学実験では一食<span class=\"hl\">十五人分</span>の食事を完食した。さらに生きた猫や仔犬を食し、ウナギを一匹噛まずに飲み込んだが、これほどの異常な暴食を続けても彼の体重は常に低体重のままであった。"
+        },
+        {
+          "type": "subhead",
+          "text": "スパイ任務と病院追放"
+        },
+        {
+          "type": "paragraph",
+          "html": "将軍はこの能力に目をつけ、<span class=\"hl\">重要書類</span>を呑み込ませて排泄物から回収する配達人に起用したが、敵軍に捕らえられ模擬処刑を受ける。帰還後、治療を試みるも制御できず、患者の血を啜り乳児を食べた疑いまでかけられて病院を追放される結末を迎えた。"
+        }
+      ],
+      "source_wiki": "Wikipedia（日本語版）「タラール (芸人)」",
+      "source_image": "画像:Baron Percy / Wikimedia Commons / Public domain"
     }
   ],
+  "mini_trivia": {
+    "title": "軍隊対野鳥の戦争",
+    "text": "一九三二年、豪州で農地を荒らす二万羽のエミュー対策に軍の機関銃部隊が投入された。兵士の実戦訓練や農家への支援アピールを兼ねた作戦であり、メディアはこの鳥と軍隊の珍妙な騒動を「エミュー戦争」と報じた。",
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Flickr_-_aussiegall_-_Having_a_bad_hair_day.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "url": "https://ja.wikipedia.org/wiki/%E3%82%A8%E3%83%9F%E3%83%A5%E3%83%BC%E6%88%A6%E4%BA%89",
+    "qid": "Q14665",
+    "source_wiki": "Wikipedia（日本語版）「エミュー戦争」",
+    "source_image": "画像:Louise Docker from sydney, Australia / Wikimedia Commons / CC BY 2.0"
+  },
   "tomorrow_preview": [
-    "湖底に沈んだ蒸気機関車",
-    "全土で猫を数えた小国",
-    "三十年間時計を直す男"
+    "珍事続出のセントルイス五輪",
+    "街を飲み込んだ糖蜜の大洪水",
+    "悪名高き詩人マッゴナガル"
   ]
 }
