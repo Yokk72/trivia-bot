@@ -15,6 +15,14 @@
       --mat-subhead: #B9AB8C;
       --marker-hl: #EAD47F;
       --border-line: #8C8270;
+
+      /* Auto-Layout 動的制御変数 */
+      --page-width: 1480px;
+      --top-left-pct: 50%;
+      --body-size: 22.5px;
+      --body-lh: 1.70;
+      --sources-size: 15.5px;
+      --preview-font-size: 36px;
     }
 
     * {
@@ -33,12 +41,12 @@
     }
 
     .newspaper-page {
-      width: 1800px;
+      width: var(--page-width);
       background-color: var(--bg-paper);
-      padding: 36px 48px 34px;
+      padding: 30px 40px 28px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 18px;
     }
 
     .hl {
@@ -50,8 +58,8 @@
     /* ヘッダー */
     .page-header {
       position: relative;
-      border-bottom: 3px solid var(--text-main);
-      padding-bottom: 14px;
+      border-bottom: 2.5px solid var(--text-main);
+      padding-bottom: 10px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -60,56 +68,55 @@
     .header-date {
       position: absolute;
       left: 0;
-      top: 4px;
+      top: 2px;
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 28px;
-      letter-spacing: 0.04em;
+      font-size: 25px;
+      letter-spacing: 0.03em;
     }
 
     .header-main-title {
       font-family: 'Noto Serif JP', serif;
       font-weight: 700;
       text-align: center;
-      line-height: 1.2;
+      line-height: 1.16;
     }
 
     .header-main-title .line1 {
       display: block;
-      font-size: 42px;
-      letter-spacing: 0.06em;
+      font-size: 40px;
+      letter-spacing: 0.05em;
     }
 
     .header-main-title .line2 {
       display: block;
-      font-size: 72px;
-      letter-spacing: 0.08em;
+      font-size: 66px;
+      letter-spacing: 0.06em;
     }
 
-    /* 記事共通（囲み枠なし・罫線仕切り） */
+    /* 記事共通 */
     .article-header {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .article-meta {
       display: flex;
       align-items: baseline;
-      gap: 12px;
-      margin-bottom: 6px;
+      gap: 9px;
+      margin-bottom: 5px;
     }
 
     .article-num {
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 900;
-      font-size: 24px;
+      font-size: 22px;
       line-height: 1.1;
     }
 
     .article-cat {
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 21px;
-      color: var(--text-main);
+      font-size: 19px;
       line-height: 1.1;
     }
 
@@ -121,8 +128,8 @@
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 900;
       font-size: 46px;
-      line-height: 1.24;
-      padding: 6px 16px;
+      line-height: 1.2;
+      padding: 5px 14px;
     }
 
     .keyfact-vertical {
@@ -132,9 +139,9 @@
       font-family: 'Noto Serif JP', serif;
       font-weight: 700;
       font-size: 25px;
-      line-height: 1.5;
-      letter-spacing: 0.05em;
-      padding: 14px 12px;
+      line-height: 1.44;
+      letter-spacing: 0.04em;
+      padding: 12px 10px;
       width: fit-content;
       height: fit-content;
       flex-shrink: 0;
@@ -148,28 +155,28 @@
     .body-text {
       font-family: 'BIZ UDPGothic', sans-serif;
       font-weight: 400;
-      font-size: 23.5px;
-      line-height: 1.72;
+      font-size: var(--body-size);
+      line-height: var(--body-lh);
       text-align: justify;
       line-break: strict;
     }
 
     .body-text p + p {
-      margin-top: 10px;
+      margin-top: 9px;
     }
 
     .subhead {
-      display: inline-block;
-      width: fit-content;
+      display: table;
       background-color: var(--mat-subhead);
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 22.5px;
-      line-height: 1.28;
+      font-size: 22px;
+      line-height: 1.25;
       padding: 4px 12px;
       margin: 12px 0 6px 0;
     }
 
+    /* 切り抜き禁止：自然な縦横比を保持 */
     .figure-wrap {
       display: flex;
       flex-direction: column;
@@ -178,73 +185,76 @@
     .figure-wrap img {
       width: 100%;
       height: auto;
-      max-height: 500px;
-      object-fit: contain;
       display: block;
     }
 
     .caption {
-      font-size: 17.5px;
-      line-height: 1.4;
+      font-size: 16px;
+      line-height: 1.36;
       margin-top: 6px;
       color: var(--text-main);
     }
 
-    /* 上段01 */
+    /* 上段01：左に「見出し＋写真＋キャプション」、右最上部から「本文＋キーファクト」 */
     .top-article {
-      padding-bottom: 22px;
+      padding-bottom: 18px;
       border-bottom: 2px solid var(--border-line);
     }
 
     .top-article-grid {
       display: grid;
-      grid-template-columns: 54% 1fr;
-      gap: 28px;
+      grid-template-columns: var(--top-left-pct) 1fr;
+      gap: 24px;
       align-items: start;
+    }
+
+    .top-left-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-right-content {
+      padding-top: 4px;
     }
 
     .top-right-content .keyfact-vertical {
       float: right;
-      margin: 0 0 12px 18px;
+      margin: 0 0 10px 14px;
     }
 
-    /* 下段02・03（中央縦罫線仕切り） */
+    /* 下段02・03（中央縦罫線） */
     .bottom-articles-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0;
       align-items: stretch;
-      padding-bottom: 22px;
+      padding-bottom: 18px;
       border-bottom: 2px solid var(--border-line);
     }
 
     .bottom-article-dynamic:first-child {
-      padding-right: 26px;
+      padding-right: 22px;
       border-right: 1.5px solid var(--border-line);
     }
 
     .bottom-article-dynamic:last-child {
-      padding-left: 26px;
+      padding-left: 22px;
     }
 
     .bottom-articles-grid .article-title {
-      font-size: 38px;
+      font-size: 40px;
     }
 
-    .bottom-articles-grid .figure-wrap img {
-      max-height: 310px;
-    }
-
-    /* 方式A（回り込み） */
+    /* 方式A（回り込み：画像幅はJSが画像縦横比に応じて個別調整） */
     .bottom-article-dynamic.mode-a .fig-left {
       float: left;
-      width: 44%;
-      margin: 0 16px 10px 0;
+      width: var(--fig-w, 44%);
+      margin: 0 14px 8px 0;
     }
 
     .bottom-article-dynamic.mode-a .kf-right {
       float: right;
-      margin: 0 0 10px 14px;
+      margin: 0 0 8px 12px;
     }
 
     .bottom-article-dynamic.mode-a .layout-c-spacer {
@@ -256,9 +266,9 @@
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      gap: 0.8em;
-      font-size: 23.5px;
-      margin-bottom: 14px;
+      gap: 0.7em;
+      font-size: var(--body-size);
+      margin-bottom: 12px;
     }
 
     .bottom-article-dynamic.mode-c .fig-left {
@@ -278,37 +288,45 @@
       clear: both;
     }
 
-    /* 最下段（出典：囲み枠なし / 予告：マットのみ） */
+    /* 最下段（出典：枠なし左半分以下 ／ 予告：右側最大活用＋3本同幅） */
     .page-footer {
       display: flex;
-      gap: 28px;
+      gap: 22px;
       align-items: stretch;
-      max-height: 290px;
     }
 
     .sources-box {
-      width: 48%;
-      max-width: 50%;
+      width: 47%;
+      max-width: 49%;
       background-color: var(--bg-paper);
-      padding: 4px 0;
-      font-size: 16.5px;
-      line-height: 1.45;
+      padding: 2px 0;
+      font-size: var(--sources-size);
+      line-height: 1.40;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      gap: 4px;
+      gap: 5px;
     }
 
     .sources-title {
       font-weight: 700;
-      font-size: 19px;
-      margin-bottom: 2px;
+      font-size: 18px;
+      margin-bottom: 1px;
+    }
+
+    .source-entry {
+      word-break: break-word;
+    }
+
+    .source-sub {
+      font-size: 0.88em;
+      opacity: 0.92;
     }
 
     .preview-box {
       flex: 1;
       background-color: var(--mat-title);
-      padding: 16px 24px;
+      padding: 16px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -317,20 +335,22 @@
 
     .preview-header {
       display: flex;
-      align-items: baseline;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .preview-heading {
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 900;
-      font-size: 30px;
+      font-size: 32px;
+      line-height: 1.15;
     }
 
     .preview-date {
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 19px;
+      font-size: 17px;
+      opacity: 0.85;
     }
 
     .preview-list {
@@ -341,11 +361,12 @@
 
     .preview-item {
       background-color: var(--mat-keyfact);
-      padding: 8px 16px;
+      padding: 7px 14px;
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 25px;
-      line-height: 1.28;
+      font-size: var(--preview-font-size);
+      line-height: 1.22;
+      width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -364,18 +385,21 @@
 
     {% set a1 = articles[0] %}
     <article class="top-article">
-      <div class="article-header">
-        <div class="article-meta">
-          <span class="article-num">01</span>
-          <span class="article-cat">{{ a1.category }}</span>
-        </div>
-        <h2 class="article-title">{{ a1.title }}</h2>
-      </div>
       <div class="top-article-grid">
-        <div class="figure-wrap">
-          <img src="{{ a1.image_url }}" alt="{{ a1.caption }}">
-          <p class="caption">{{ a1.caption }}</p>
+        <div class="top-left-col">
+          <div class="article-header">
+            <div class="article-meta">
+              <span class="article-num">01</span>
+              <span class="article-cat">{{ a1.category }}</span>
+            </div>
+            <h2 class="article-title">{{ a1.title }}</h2>
+          </div>
+          <div class="figure-wrap top-fig">
+            <img src="{{ a1.image_url }}" alt="{{ a1.caption }}">
+            <p class="caption">{{ a1.caption }}</p>
+          </div>
         </div>
+
         <div class="top-right-content body-text">
           <div class="keyfact-vertical">
             <span>{{ a1.keyfact_col1 }}</span>
@@ -432,7 +456,12 @@
         <div class="sources-title">注釈・出典</div>
         {% for art in articles %}
         {% set num_str = "01" if loop.index == 1 else ("02" if loop.index == 2 else "03") %}
-        <div><strong>{{ num_str }}</strong> {{ art.source_line }}</div>
+        <div class="source-entry">
+          <div><strong>{{ num_str }}</strong> {{ art.source_wiki }}</div>
+          {% if art.source_image %}
+          <div class="source-sub">{{ art.source_image }}</div>
+          {% endif %}
+        </div>
         {% endfor %}
       </div>
       <div class="preview-box">
