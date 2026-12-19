@@ -182,19 +182,9 @@
       object-position: center 22%;
     }
 
-    /* 新聞風SVG挿絵枠 */
-    .svg-illustration {
-      width: 100%;
-      background-color: #EFE6D2;
-      border: 1.5px solid rgba(110, 100, 84, 0.55);
-      overflow: hidden;
-      display: block;
-    }
-
-    .svg-illustration svg {
-      width: 100%;
-      height: auto;
-      display: block;
+    .figure-wrap img.ai-illustration-img {
+      border: 1.5px solid rgba(120, 110, 92, 0.45);
+      object-position: center center;
     }
 
     .caption {
@@ -371,21 +361,18 @@
       border: 1px solid rgba(140, 130, 112, 0.5);
       background-color: #EFE6D2;
       display: block;
-      overflow: hidden;
     }
 
-    .mini-svg svg {
-      width: 100%;
-      height: 100%;
-      display: block;
+    .mini-thumb.ai-illustration-img {
+      object-position: center center;
     }
 
-    /* 案①：画像の真下・右揃え・本編キャプションと同じ15.5px */
+    /* ちょこっと雑学の写真説明：画像左下・本編キャプションと同じ15.5px */
     .mini-caption {
       font-size: 15.5px;
       line-height: 1.3;
       margin-top: 5px;
-      text-align: right;
+      text-align: left;
       color: var(--text-main);
       word-break: break-word;
     }
@@ -490,14 +477,12 @@
             </div>
             <h2 class="article-title">{{ a1.title }}</h2>
           </div>
+          {% if a1.image_url %}
           <div class="figure-wrap top-fig">
-            {% if a1.svg_html %}
-              <div class="svg-illustration">{{ a1.svg_html | safe }}</div>
-            {% else %}
-              <img src="{{ a1.image_url }}" alt="{{ a1.caption }}">
-            {% endif %}
+            <img src="{{ a1.image_url }}" alt="{{ a1.caption }}" class="{% if a1.is_ai_illustration %}ai-illustration-img{% endif %}">
             <p class="caption">{{ a1.caption }}</p>
           </div>
+          {% endif %}
         </div>
 
         <div class="top-right-content body-text">
@@ -529,14 +514,12 @@
         </div>
         <div class="body-text">
           <div class="layout-c-top">
+            {% if art.image_url %}
             <div class="figure-wrap fig-left">
-              {% if art.svg_html %}
-                <div class="svg-illustration">{{ art.svg_html | safe }}</div>
-              {% else %}
-                <img src="{{ art.image_url }}" alt="{{ art.caption }}">
-              {% endif %}
+              <img src="{{ art.image_url }}" alt="{{ art.caption }}" class="{% if art.is_ai_illustration %}ai-illustration-img{% endif %}">
               <p class="caption">{{ art.caption }}</p>
             </div>
+            {% endif %}
             <div class="keyfact-vertical kf-right">
               <span>{{ art.keyfact_col1 }}</span>
               <span>{{ art.keyfact_col2 }}</span>
@@ -564,13 +547,9 @@
             <span class="mini-title">{{ mini_trivia.title }}</span>
           </div>
           <div class="mini-content">
-            {% if mini_trivia.svg_html or mini_trivia.image_url %}
+            {% if mini_trivia.image_url %}
             <div class="mini-figure">
-              {% if mini_trivia.svg_html %}
-                <div class="mini-thumb mini-svg">{{ mini_trivia.svg_html | safe }}</div>
-              {% else %}
-                <img class="mini-thumb" src="{{ mini_trivia.image_url }}" alt="{{ mini_trivia.title }}">
-              {% endif %}
+              <img class="mini-thumb {% if mini_trivia.is_ai_illustration %}ai-illustration-img{% endif %}" src="{{ mini_trivia.image_url }}" alt="{{ mini_trivia.title }}">
               {% if mini_trivia.image_caption %}
                 <p class="mini-caption">{{ mini_trivia.image_caption }}</p>
               {% endif %}
