@@ -10,7 +10,7 @@ import requests
 from google.oauth2.service_account import Credentials
 
 from renderer import build_render_data, render_png_from_data
-from searcher import discover_and_score_candidates, select_and_verify_three
+from searcher import select_main_and_mini_and_tomorrow
 from writer import generate_bundle_with_gemini
 
 JST = ZoneInfo("Asia/Tokyo")
@@ -19,23 +19,19 @@ MAX_KEEP_PNGS = 14
 
 
 def get_sheets_client():
-    sa_json_str = os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]
-    sa_info = json.loads(sa_json_str)
+    sa_info = json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"])
     scopes = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive",
     ]
-    creds = Credentials.from_service_account_info(sa_info, scopes=scopes)
-    return gspread.authorize(creds)
+    return gspread.authorize(Credentials.from_service_account_info(sa_info, scopes=scopes))
 
 
-def init_and_read_ledger(spreadsheet_id: str):
-    used_titles = set()
-    used_urls = set()
-    used_qids = set()
+def init_and_read_ledger(spreadsheet_id: str, today_str: str):
+    used_titles, used_urls, used_qids = set(), set(), set()
     recent_categories = []
-    history_ws = None
-    schedule_ws = None
+    scheduled_items = []
+    history_ws, schedule_ws = None, None
 
     try:
         gc = get_sheets_client()
@@ -49,13 +45,13 @@ def init_and_read_ledger(spreadsheet_id: str):
             history_ws = sh.worksheet("配信履歴")
 
         if "配信予定" not in existing_titles:
-            schedule_ws = sh.add_worksheet(title="配信予定", rows=200, cols=5)
-            schedule_ws.append_row(["配信予定日(JST)", "カテゴリ", "タイトル", "記事URL", "状態"])
+            schedule_ws = sh.add_worksheet(title="配信予定", rows=300, cols=9)
+            schedule_ws.append_row(["配信予定日(JST)", "カテゴリ", "予告タイトル", "言語", "Wikipedia記事名", "記事URL", "状態", "画像検索クエリJSON"])
         else:
             schedule_ws = sh.worksheet("配信予定")
 
-        rows = history_ws.get_all_values()[1:]
-        for r in rows:
+        # 配信履歴の読込
+        for r in history_ws.get_all_values()[1:]:
             if len(r) >= 4:
                 if r[1]:
                     recent_categories.append(r[1])
@@ -65,78 +61,99 @@ def init_and_read_ledger(spreadsheet_id: str):
                     used_urls.add(r[3])
             if len(r) >= 6 and r[5]:
                 used_qids.add(r[5])
+
+        # 配信予定タブから「未配信（予約済み）」の予約を優先読込（今日以前の日付を優先）
+        sched_rows = schedule_ws.get_all_values()
+        for row_idx, r in enumerate(sched_rows[1:], start=2):
+            if len(r) >= 7 and r[6].strip() == "予約済み" and r[3].strip() and r[4].strip():
+                queries = []
+                if len(r) >= 8 and r[7].strip():
+                    try:
+                        queries = json.loads(r[7])
+                    except Exception:
+                        queries = []
+                scheduled_items.append({
+                    "row_idx": row_idx,
+                    "date": r[0].strip(),
+                    "category": r[1].strip(),
+                    "preview_title": r[2].strip(),
+                    "lang": r[3].strip(),
+                    "wiki_title": r[4].strip(),
+                    "url": r[5].strip(),
+                    "image_search_queries": queries,
+                })
+        # 本日予定を先頭にソート
+        scheduled_items.sort(key=lambda x: (x["date"] != today_str, x["date"]))
     except Exception as e:
         print(f"[WARN] 台帳読み込み/初期化スキップ: {e}")
 
-    return history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_categories[-21:]
+    return history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_categories[-21:], scheduled_items
 
 
 def send_line_broadcast_image(image_url: str):
     token = os.environ["LINE_CHANNEL_ACCESS_TOKEN"]
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
     payload = {
-        "messages": [
-            {
-                "type": "image",
-                "originalContentUrl": image_url,
-                "previewImageUrl": image_url,
-            }
-        ]
+        "messages": [{"type": "image", "originalContentUrl": image_url, "previewImageUrl": image_url}]
     }
-    resp = requests.post(
-        "https://api.line.me/v2/bot/message/broadcast",
-        headers=headers,
-        json=payload,
-        timeout=20,
-    )
+    resp = requests.post("https://api.line.me/v2/bot/message/broadcast", headers=headers, json=payload, timeout=20)
     if resp.status_code != 200:
         raise RuntimeError(f"LINE Broadcast送信失敗 ({resp.status_code}): {resp.text}")
     print(f"[INFO] LINE Broadcast画像配信に成功しました: {image_url}")
 
 
-def record_to_ledger(history_ws, schedule_ws, now_jst: datetime.datetime, rendered_articles: list[dict], tomorrow_titles: list[str]):
+def record_to_ledger(
+    history_ws,
+    schedule_ws,
+    now_jst: datetime.datetime,
+    render_data: dict,
+    consumed_scheduled: list[dict],
+    tomorrow_reserved: list[dict],
+    tomorrow_preview_titles: list[str],
+):
     date_only = now_jst.strftime("%Y-%m-%d")
     tomorrow_only = (now_jst + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
     try:
         if history_ws is not None:
-            for art in rendered_articles:
-                history_ws.append_row([
-                    date_only,
-                    art["category"],
-                    art["title"],
-                    art["url"],
-                    art["image_url"],
-                    art.get("qid", ""),
-                ])
+            for art in render_data["articles"]:
+                history_ws.append_row([date_only, art["category"], art["title"], art["url"], art["image_url"], art.get("qid", "")])
+            if render_data.get("mini_trivia"):
+                m = render_data["mini_trivia"]
+                history_ws.append_row([date_only, "ちょこっと雑学", m["title"], m["url"], m["image_url"], m.get("qid", "")])
+
         if schedule_ws is not None:
-            for t in tomorrow_titles:
+            # 今回消費した予約を「配信済み」に更新
+            for sch in consumed_scheduled[:3]:
+                try:
+                    schedule_ws.update_cell(sch["row_idx"], 7, "配信済み")
+                except Exception:
+                    pass
+            # 明日の雑学3選（実在記事情報付き）を「予約済み」として登録
+            for idx, item in enumerate(tomorrow_reserved):
+                p_title = tomorrow_preview_titles[idx] if idx < len(tomorrow_preview_titles) else item["wiki_title"]
                 schedule_ws.append_row([
                     tomorrow_only,
-                    "予約",
-                    t,
-                    "",
+                    item.get("category", "奇妙な事物・珍現象"),
+                    p_title,
+                    item["lang"],
+                    item["wiki_title"],
+                    item.get("url", ""),
                     "予約済み",
+                    json.dumps(item.get("image_search_queries", []), ensure_ascii=False),
                 ])
-        print("[INFO] スプレッドシート台帳へ記録しました。")
+        print("[INFO] スプレッドシート台帳へ記録・予約更新しました。")
     except Exception as e:
         print(f"[WARN] 台帳への記録に失敗しました: {e}")
 
 
 def cleanup_old_pngs(output_dir: str = "output", keep_count: int = MAX_KEEP_PNGS):
-    """GitHubリポジトリ肥大化防止：古い生成PNGを自動削除し直近keep_count枚だけ残す"""
     files = sorted(glob.glob(os.path.join(output_dir, "trivia_*.png")))
-    if len(files) <= keep_count:
-        return
     for old_path in files[:-keep_count]:
         try:
             os.remove(old_path)
-            print(f"[INFO] 古いPNG画像を削除しました: {old_path}")
-        except Exception as e:
-            print(f"[WARN] 古いPNG削除スキップ ({old_path}): {e}")
+        except Exception:
+            pass
 
 
 def main():
@@ -147,13 +164,10 @@ def main():
             filename = f.read().strip()
         repo = os.environ["GITHUB_REPOSITORY"]
         branch = os.environ.get("GITHUB_REF_NAME", "main")
-        raw_image_url = f"https://raw.githubusercontent.com/{repo}/{branch}/output/{filename}"
-        send_line_broadcast_image(raw_image_url)
+        send_line_broadcast_image(f"https://raw.githubusercontent.com/{repo}/{branch}/output/{filename}")
         return
 
     if len(sys.argv) > 1 and sys.argv[1] == "--render-only":
-        if not os.path.exists(RENDER_DATA_PATH):
-            raise FileNotFoundError(f"{RENDER_DATA_PATH} が見つかりません。")
         with open(RENDER_DATA_PATH, "r", encoding="utf-8") as f:
             render_data = json.load(f)
         out_path = os.path.join("output", "preview_render.png")
@@ -162,30 +176,24 @@ def main():
         return
 
     now_jst = datetime.datetime.now(JST)
+    today_str = now_jst.strftime("%Y-%m-%d")
     spreadsheet_id = os.environ["SPREADSHEET_ID"]
 
-    history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_cats = init_and_read_ledger(spreadsheet_id)
-
-    # Step 1 & 2: Gemini無料枠＋Wikipedia公式APIで最大9件を実在確認＆4軸10点評価
-    candidates = discover_and_score_candidates(
-        used_titles=used_titles,
-        used_urls=used_urls,
-        recent_categories=recent_cats,
+    history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_cats, scheduled_items = init_and_read_ledger(
+        spreadsheet_id, today_str
     )
 
-    # Step 3: 上位2題＋Python乱数1題を選定し、確定3題のみ詳細調査（日本語版優先・実画像探索・代替補充）
-    selected = select_and_verify_three(
-        candidates,
+    main_candidates, mini_candidate, tomorrow_reserved = select_main_and_mini_and_tomorrow(
+        scheduled_items=scheduled_items,
+        used_titles=used_titles,
         used_urls=used_urls,
         used_qids=used_qids,
         recent_categories=recent_cats,
     )
 
-    # Step 4: 原稿執筆（小見出し必須・キーファクト5原則・Few-Shot反映）
-    bundle = generate_bundle_with_gemini(selected)
+    bundle = generate_bundle_with_gemini(main_candidates, mini_candidate, tomorrow_reserved)
 
-    # Step 5: Auto-Layout によるPNG描画
-    render_data = build_render_data(bundle, selected, now_jst)
+    render_data = build_render_data(bundle, main_candidates, mini_candidate, now_jst)
     with open(RENDER_DATA_PATH, "w", encoding="utf-8") as f:
         json.dump(render_data, f, ensure_ascii=False, indent=2)
 
@@ -197,7 +205,9 @@ def main():
         f.write(filename)
 
     cleanup_old_pngs()
-    record_to_ledger(history_ws, schedule_ws, now_jst, render_data["articles"], bundle.tomorrow_titles)
+    record_to_ledger(
+        history_ws, schedule_ws, now_jst, render_data, scheduled_items, tomorrow_reserved, bundle.tomorrow_preview_titles
+    )
     print(f"[INFO] 画像生成完了: {out_path}")
 
 
