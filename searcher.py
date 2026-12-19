@@ -9,7 +9,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/5.3 (https://github.com/; contact@example.com)"
+    "User-Agent": "TriviaMorningBot/5.4 (https://github.com/; contact@example.com)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
@@ -56,7 +56,7 @@ class CandidateScore(BaseModel):
     surprise_10: float = Field(ge=0, le=10)
     fun_10: float = Field(ge=0, le=10)
     rarity_10: float = Field(ge=0, le=10)
-    depth_10: float = Field(ge=0, le=10)
+    depth_10: float = Field(ge=0, le=10, description="400字以上の長文記事にできる背景・経緯の充実度（ひとことで終わる豆知識は2〜5点）")
     image_search_queries: list[str] = Field(
         min_length=2, max_length=3,
         description="Wikipedia記事に画像がない場合に外部（Commons / Openverse）で写真を探すための具体的な英語検索語2〜3個"
@@ -99,7 +99,6 @@ def _clean_html_text(raw: str) -> str:
         return ""
     text = re.sub(r"<[^>]+>", "", raw)
     text = re.sub(r"\s+", " ", text).strip()
-    # 「Unknown authorUnknown author」などの重複テキストを除去
     half = len(text) // 2
     if half >= 4 and text[:half].strip() == text[half:].strip():
         text = text[:half].strip()
@@ -142,7 +141,7 @@ def _fetch_wiki_intro(lang: str, title: str) -> dict | None:
 
 
 def _search_wiki_and_get_intro(lang: str, suggested_title: str, query: str, seen_urls: set) -> dict | None:
-    min_len = 110 if lang == "ja" else 180
+    min_len = 80 if lang == "ja" else 130
     if suggested_title:
         hit = _fetch_wiki_intro(lang, suggested_title)
         time.sleep(0.4)
@@ -184,7 +183,7 @@ def _looks_like_plain_geo_or_bio_extract(extract: str) -> bool:
 
 
 def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) -> dict | None:
-    min_len = (130 if relaxed else 220) if lang == "ja" else (220 if relaxed else 360)
+    min_len = (90 if relaxed else 200) if lang == "ja" else (150 if relaxed else 320)
     for _ in range(8):
         try:
             resp = requests.get(
@@ -219,25 +218,20 @@ def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) ->
 
 
 def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categories: list[str], target_count: int = 9) -> list[dict]:
-    """案B：通常候補立案＋Wikipediaランダム枠 → 4軸採点＋地味除外＋外部画像検索クエリ"""
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
     used_sample = "、".join(list(used_titles)[-50:]) if used_titles else "なし"
 
     plan_prompt = (
         "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の凄腕リサーチャーです。\n"
         "読んだ人が思わず誰かに話したくなる、最高に面白くて珍しいWikipedia記事を**14件**（日本語版7件・英語版7件程度）ピックアップしてください。\n\n"
-        "【目指すクオリティの例（これらはそのまま出さないこと）】\n"
-        "- 『街を襲ったビールの津波』（ロンドンビール洪水）\n"
-        "- 『砲弾を運んだ兵隊ヒグマ』（ヴォイテク）\n"
-        "- 『一頭の豚が引き起こした戦争』（ブタ戦争）\n"
-        "- 『拾った石で宮殿を建てた』（シュヴァルの理想宮）\n\n"
-        "【厳守条件】\n"
-        "1. 14件中10件以上は、具体的な年号・場所・出来事・意外な結果がある「実話・珍事件・奇妙な裁判/制度/商業・珍発明・動物の逸話・珍しい競技や建築」にすること。\n"
-        "2. Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
-        "3. **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、超定番雑学。\n"
-        "4. 画像の有無は気にせず、純粋にネタの面白さだけで選ぶこと。\n"
-        f"5. 既出と重複させないこと：{used_sample}\n"
-        f"6. 直近の配信カテゴリ：{recent_cat_str}\n"
+        "【内訳の目安】\n"
+        "- 11〜12件：本編3記事向け。具体的な年号・場所・出来事・意外な結果がある「実話・珍事件・奇妙な裁判/制度/商業・珍発明・動物の逸話・珍しい競技や建築」。\n"
+        "- 2〜3件：ちょこっと雑学向け。長文にはしにくいが「ひとことで『へぇ〜』と驚く短い豆知識・語源・単位・動植物の不思議な性質」。\n"
+        "- Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
+        "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、超定番雑学。\n"
+        "- 画像の有無は気にせず、純粋にネタの面白さだけで選ぶこと。\n"
+        f"- 既出と重複させないこと：{used_sample}\n"
+        f"- 直近の配信カテゴリ：{recent_cat_str}\n"
     )
 
     plan = _call_gemini_structured(plan_prompt, SearchPlan, temperature=0.85)
@@ -278,9 +272,9 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
     score_prompt = (
         "以下のWikipedia実在記事候補について、4項目（各0〜10点）で厳正に採点し、属性と外部画像検索クエリを返してください。\n"
         "・surprise_10 (35%): 意外性・奇妙さ・驚き\n"
-        "・fun_10 (25%): エピソードそのものの面白さ\n"
+        "・fun_10 (25%): エピソード・豆知識そのものの面白さ\n"
         "・rarity_10 (20%): 珍しさ・知名度の低さ\n"
-        "・depth_10 (20%): 背景・経緯・オチの充実度（単なる地名・普通の経歴は0〜3点）\n"
+        "・depth_10 (20%): 400字以上の長文にできる背景・経緯の充実度（ひとことで終わる短い豆知識は2〜5点、単なる地名・普通の経歴は0〜2点）\n"
         "・is_plain_geo_or_bio: 単なる市町村・施設・駅、普通の人物伝なら true\n"
         "・image_search_queries: 本文内容に基づき、外部（Commons/Openverse）で関連写真を探す具体的な英語検索語2〜3個\n"
         "・カテゴリ（15種から選択）: " + " / ".join(CATEGORIES) + "\n\n"
@@ -303,6 +297,9 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
             "era": s.era.strip() or "不明",
             "is_true_story": s.is_true_story,
             "is_plain_geo_or_bio": s.is_plain_geo_or_bio,
+            "surprise_10": s.surprise_10,
+            "fun_10": s.fun_10,
+            "depth_10": s.depth_10,
             "image_search_queries": s.image_search_queries,
             "total_score": total_100,
         })
@@ -312,9 +309,6 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
     return filtered if len(filtered) >= 3 else evaluated
 
 
-# ==========================================
-# 3段階画像探索（説明文・ファイル名も取得して誤キャプションを防止）
-# ==========================================
 def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
     if not url or any(bad in url.lower() for bad in BAD_IMAGE_KEYWORDS):
         return False
@@ -366,12 +360,11 @@ def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None
                 if not _is_valid_image_meta(thumb_url, w, h):
                     return None
                 meta = info.get("extmetadata", {})
-                artist = _clean_html_text(meta.get("Artist", {}).get("value", ""))
-                lic = _clean_html_text(meta.get("LicenseShortName", {}).get("value", ""))
-                desc = _clean_html_text(meta.get("ImageDescription", {}).get("value", ""))
                 return {
                     "url": thumb_url, "width": w or 800, "height": h or 600,
-                    "artist": artist, "license": lic, "description": desc,
+                    "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
+                    "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
+                    "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
                     "file_title": file_title, "source_site": "Wikimedia Commons", "is_external": False,
                 }
         except Exception:
@@ -515,7 +508,7 @@ def _fetch_wiki_article(lang: str, title: str) -> dict | None:
     return None
 
 
-def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set) -> dict | None:
+def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set, min_extract_len: int = 240) -> dict | None:
     article = _fetch_wiki_article(cand["lang"], cand["wiki_title"])
     time.sleep(0.5)
     if not article:
@@ -529,12 +522,12 @@ def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set) -> d
     if cand["lang"] != "ja" and article.get("ja_title"):
         ja_art = _fetch_wiki_article("ja", article["ja_title"])
         time.sleep(0.5)
-        if ja_art and len(ja_art["extract"]) >= 300:
+        if ja_art and len(ja_art["extract"]) >= min_extract_len:
             if not qid or not ja_art.get("qid") or ja_art["qid"] == qid:
                 secondary, effective = article, ja_art
                 qid = ja_art.get("qid") or qid
 
-    if not effective["url"] or effective["url"] in used_urls or len(effective["extract"]) < 240:
+    if not effective["url"] or effective["url"] in used_urls or len(effective["extract"]) < min_extract_len:
         return None
 
     img_info = _find_wiki_article_image(effective["lang"], effective["title"], effective["raw_page"])
@@ -577,11 +570,6 @@ def select_main_and_mini_and_tomorrow(
     used_qids: set,
     recent_categories: list[str],
 ) -> tuple[list[dict], dict | None, list[dict]]:
-    """
-    1) 本編3題：配信予定タブに予約があれば優先消費し、不足分だけ新規探索・選定
-    2) ちょこっと雑学：残りの候補から画像付きの1件を選出
-    3) 明日の雑学3選（翌日予約用）：残りの上位候補（不足時は追加軽量探索）から3件を確定
-    """
     verified_main: list[dict] = []
     local_urls = set(used_urls)
     local_qids = set(used_qids)
@@ -598,6 +586,7 @@ def select_main_and_mini_and_tomorrow(
             "region": "予約",
             "era": "予約",
             "is_true_story": True,
+            "depth_10": 8.0,
             "image_search_queries": sch.get("image_search_queries") or [sch["wiki_title"]],
             "total_score": 100.0,
         }
@@ -609,9 +598,8 @@ def select_main_and_mini_and_tomorrow(
             if res.get("qid"):
                 local_qids.add(res["qid"])
             used_cats.add(res["category"])
-            print(f"[INFO] 予約記事を本編に採用: [{res['effective_lang']}] {res['effective_title']}")
 
-    # Step B: 本編の不足分＋明日予約3件＋ちょこっと1件のための候補プール取得
+    # Step B: 候補プール取得
     pool = discover_and_score_candidates(
         used_titles=used_titles,
         used_urls=local_urls,
@@ -621,9 +609,9 @@ def select_main_and_mini_and_tomorrow(
     pool.sort(key=lambda x: x["total_score"], reverse=True)
     tried_ids: set[int] = set()
 
-    def _try_pick(c: dict, slot: str) -> dict | None:
+    def _try_pick(c: dict, slot: str, min_extract_len: int = 240) -> dict | None:
         tried_ids.add(c["candidate_id"])
-        res = verify_and_enrich_candidate(c, local_urls, local_qids)
+        res = verify_and_enrich_candidate(c, local_urls, local_qids, min_extract_len=min_extract_len)
         if res:
             res["selection_slot"] = slot
             local_urls.add(res["effective_url"])
@@ -632,9 +620,11 @@ def select_main_and_mini_and_tomorrow(
             return res
         return None
 
-    # 本編が3件未満なら上位2枠＋ランダム枠で補充
+    # 本編3題（長文にできる depth_10 >= 5.5 を優先）
     while len(verified_main) < 3:
-        remaining = [c for c in pool if c["candidate_id"] not in tried_ids and c["category"] not in used_cats]
+        remaining = [c for c in pool if c["candidate_id"] not in tried_ids and c["category"] not in used_cats and c.get("depth_10", 6) >= 5.5]
+        if not remaining:
+            remaining = [c for c in pool if c["candidate_id"] not in tried_ids and c["category"] not in used_cats]
         if not remaining:
             remaining = [c for c in pool if c["candidate_id"] not in tried_ids]
         if not remaining:
@@ -648,22 +638,22 @@ def select_main_and_mini_and_tomorrow(
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
-    # 最も横長な写真の記事を上段01へ自動配置
     best_top_idx = max(range(len(verified_main)), key=lambda i: verified_main[i]["image_aspect"])
     if best_top_idx != 0:
         verified_main[0], verified_main[best_top_idx] = verified_main[best_top_idx], verified_main[0]
 
-    # Step C: ちょこっと雑学（残り候補から1件）
+    # Step C: ちょこっと雑学（「長文にしにくい＝depth_10が低い」かつ「意外性がある」候補を優先）
     mini_candidate = None
-    for c in pool:
-        if c["candidate_id"] in tried_ids:
-            continue
-        res = _try_pick(c, "ちょこっと雑学")
+    mini_pool = [c for c in pool if c["candidate_id"] not in tried_ids]
+    mini_pool.sort(key=lambda x: (x.get("depth_10", 5.0), -(x.get("surprise_10", 5.0) + x.get("fun_10", 5.0))))
+    for c in mini_pool:
+        res = _try_pick(c, "ちょこっと雑学", min_extract_len=100)
         if res:
             mini_candidate = res
+            print(f"[INFO] ちょこっと雑学確定: [{res['effective_lang']}] {res['effective_title']} (depth={c.get('depth_10')})")
             break
 
-    # Step D: 明日予約用の3件を実在候補から確定（翌朝そのまま配信する）
+    # Step D: 明日予約用の3件（長文にできる上位候補から確定）
     tomorrow_reserved = []
     for c in pool:
         if len(tomorrow_reserved) == 3:
@@ -673,7 +663,6 @@ def select_main_and_mini_and_tomorrow(
         tomorrow_reserved.append(c)
         tried_ids.add(c["candidate_id"])
 
-    # 残り候補が3件未満なら追加で軽量立案して埋める
     if len(tomorrow_reserved) < 3:
         extra_pool = discover_and_score_candidates(
             used_titles=used_titles,
@@ -684,11 +673,10 @@ def select_main_and_mini_and_tomorrow(
         for c in extra_pool:
             if len(tomorrow_reserved) == 3:
                 break
-            if c["url"] not in local_urls:
+            if c["url"] not in local_urls and c.get("depth_10", 6) >= 5.5:
                 tomorrow_reserved.append(c)
                 local_urls.add(c["url"])
 
-    # candidate_id の重複防止（通し番号に再採番）
     for idx, art in enumerate(verified_main, 1):
         art["candidate_id"] = idx
     if mini_candidate:
