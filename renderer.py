@@ -7,7 +7,7 @@ LANG_LABELS = {
     "ja": "日本語版", "en": "英語版", "fr": "フランス語版",
     "de": "ドイツ語版", "es": "スペイン語版", "it": "イタリア語版"
 }
-WEEKDAYS_JP = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
+WEEKDAYS_SHORT = ["月", "火", "水", "木", "金", "土", "日"]
 
 
 def apply_highlights(text: str, phrases: list[str]) -> str:
@@ -40,10 +40,9 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
     cand_map = {c["candidate_id"]: c for c in main_candidates}
     fallback_list = list(main_candidates)
 
-    date_str = now_jst.strftime("%Y.%m.%d")
-    edition_str = f"{WEEKDAYS_JP[now_jst.weekday()]}・朝刊"
+    date_str = f"{now_jst.strftime('%Y.%m.%d')}（{WEEKDAYS_SHORT[now_jst.weekday()]}）"
     tomorrow_jst = now_jst + datetime.timedelta(days=1)
-    tomorrow_str = tomorrow_jst.strftime("%Y.%m.%d")
+    tomorrow_str = f"{tomorrow_jst.strftime('%Y.%m.%d')}（{WEEKDAYS_SHORT[tomorrow_jst.weekday()]}）"
 
     rendered_articles = []
     for i, art in enumerate(bundle.articles):
@@ -86,7 +85,6 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
 
     return {
         "date_str": date_str,
-        "edition_str": edition_str,
         "tomorrow_str": tomorrow_str,
         "articles": rendered_articles,
         "mini_trivia": mini_data,
