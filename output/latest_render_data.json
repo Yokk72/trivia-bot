@@ -3,87 +3,111 @@
   "tomorrow_str": "2026.12.20",
   "articles": [
     {
-      "category": "芸術・娯楽",
-      "title": "歌手が改名した思わぬ理由",
-      "keyfact_col1": "本名オサマから",
-      "keyfact_col2": "サモへ芸名変更",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/44/%D8%B3%D8%A7%D9%85%D9%88_%D8%B2%D9%8A%D9%86.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://en.wikipedia.org/wiki/Samo_Zaen",
-      "qid": "Q12215171",
-      "caption": "芸名を変えて中東を代表するポップ歌手となったサモ・ゼイン",
+      "category": "奇妙な事物・珍現象",
+      "title": "街を襲ったビールの津波",
+      "keyfact_col1": "発酵で大樽が破裂",
+      "keyfact_col2": "八人が濁流に呑まれ",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Horseshoe_Brewery%2C_London%2C_c._1800.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%AD%E3%83%B3%E3%83%89%E3%83%B3%E3%83%93%E3%83%BC%E3%83%AB%E6%B4%AA%E6%B0%B4",
+      "qid": "Q2783102",
+      "caption": "事故を起こしたホースシュー醸造所",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "中東のポップ音楽界で人気を誇るシリア出身の歌手<span class=\"hl\">サモ・ゼイン</span>。クウェート生まれの彼はロンドンで音響工学を学び、1999年にアルバムを発表して音楽活動を開始した。しかし、彼には活動初期に避けて通れない厄介な事情が生じる。<span class=\"hl\">本名がオサマ・アラブラス</span>だったことだ。"
-        },
-        {
-          "type": "subhead",
-          "text": "国際情勢と芸名の選択"
+          "html": "1814年10月17日、英ロンドンのセント・ジャイルズ教区にある<span class=\"hl\">ホースシュー醸造所</span>で前代未聞の事故が起きた。午後4時半頃、従業員が大樽の箍の外れを発見したが、年に数回あることとして修理は後回しにされた。これが大惨事の発端となる。"
         },
         {
           "type": "paragraph",
-          "html": "国際指名手配された<span class=\"hl\">オサマ・ビンラディンとの類似を避けるため</span>、彼は<span class=\"hl\">活動名をサモへと変えた</span>。改名後はエジプトの大手レーベルでヒット作を連発し、映画俳優としても出演作を残す。名を変えた本人は英国市民権も得て、二つの家庭と二つの名を持つ音楽人生を歩んでいる。"
+          "html": "手紙で修理を頼んでいた1時間後、発酵による内圧で巨大な樽が突如破裂した。衝撃で周囲のビール樽も次々に連鎖破壊され、数千バレルもの黒ビールが<span class=\"hl\">津波</span>となって屋外の貧民街へ噴出。二棟の家屋を全壊させ、隣接するパブの壁を押し倒した。"
+        },
+        {
+          "type": "subhead",
+          "text": "陪審は天災と認定"
+        },
+        {
+          "type": "paragraph",
+          "html": "激流は家を直撃し、お茶をしていた母娘や地下室の葬儀に集まっていた参列者ら計八名が溺死や圧死で命を落とした。事故の二日後に開かれた調査の陪審は、この悲劇を<span class=\"hl\">天災</span>と評決し、醸造所は遺族への賠償責任を免除された。"
+        },
+        {
+          "type": "paragraph",
+          "html": "一時は巨額の納税済み物品税で事業継続が危ぶまれたが、英国議会への請願により税金は返還された。工場は1922年に解体され、ビールの津波が押し寄せた跡地には現在、巨大な劇場である<span class=\"hl\">ドミニオン・シアター</span>が静かに建っている。"
         }
       ],
-      "source_wiki": "Wikipedia（英語版）「Samo Zaen」",
-      "source_image": "画像 ديفيد عادل وهبة خليل 2 / Wikimedia Commons / CC0"
+      "source_wiki": "Wikipedia（日本語版）「ロンドンビール洪水」",
+      "source_image": "画像 Unknown authorUnknown author / Wikimedia Commons / Public domain"
     },
     {
-      "category": "地理・社会",
-      "title": "三十年で三十万人住む街へ",
-      "keyfact_col1": "面積二十八平方キロ",
-      "keyfact_col2": "男女比はほぼ半々",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Balai_Kota_Tangsel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://en.wikipedia.org/wiki/Pamulang",
-      "qid": "Q3361928",
-      "caption": "ジャカルタ近郊で急速な人口増加を続けるパムラン地区",
+      "category": "動物・昆虫",
+      "title": "砲弾を運んだ兵隊ヒグマ",
+      "keyfact_col1": "伍長の階級と手帳",
+      "keyfact_col2": "山岳戦で弾薬を運搬",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Wojtek_the_bear.jpg/1280px-Wojtek_the_bear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%B4%E3%82%A9%E3%82%A4%E3%83%86%E3%82%AF_(%E5%85%B5%E9%9A%8A%E3%82%AF%E3%83%9E)",
+      "qid": "Q1055802",
+      "caption": "弾薬補給中隊の紋章となった兵隊クマ",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "インドネシア・ジャワ島のパムランは、<span class=\"hl\">南タンゲラン市</span>に属する面積約29平方キロメートルの行政地区である。かつては隣接する地区の一部に過ぎなかったが、<span class=\"hl\">1992年に南側が分離独立</span>して誕生した。首都ジャカルタ近郊のベッドタウンとして急速に発展を遂げている。"
-        },
-        {
-          "type": "subhead",
-          "text": "分離独立から巨大都市へ"
+          "html": "1942年、イランの山中で親を亡くした<span class=\"hl\">シリアヒグマ</span>の幼獣が、缶詰数個と引き換えに連合軍のポーランド陸軍に引き取られた。ヴォイテクと名付けられた小グマは、空のウォッカ瓶に入れたミルクを飲んで育ち、兵士と相撲を取るまでに成長した。"
         },
         {
           "type": "paragraph",
-          "html": "2010年の国勢調査で約28万人だった住民は、2023年には<span class=\"hl\">32万人を突破</span>した。住民統計を見ると男性15万8749人に対して女性15万9018人と驚くほど<span class=\"hl\">男女比が均衡</span>している。現在は高速道路の出口に加え、地下鉄や新交通システムの延伸計画が過密地帯を縫うように進行中だ。"
+          "html": "部隊のマスコットとなった彼は、輸送船に乗るために正規の兵士として徴兵された。軍籍番号と<span class=\"hl\">軍隊手帳</span>が与えられ、正式な伍長となったのである。テントで人間と寝床を共にし、配給されたビールを飲み、好物のタバコを器用に吸って暮らした。"
+        },
+        {
+          "type": "subhead",
+          "text": "激戦地で砲弾を運ぶ"
+        },
+        {
+          "type": "paragraph",
+          "html": "過酷を極めた<span class=\"hl\">モンテ・カッシーノの戦い</span>において、ヴォイテクは第22弾薬補給中隊の一員として実戦に投入された。険しい山岳地帯の足場でも重い弾薬箱を決して落とさずに運び続け、部隊の公式シンボルは「砲弾を持つクマ」に改称された。"
+        },
+        {
+          "type": "paragraph",
+          "html": "大戦が終結すると、彼は部隊と共に<span class=\"hl\">スコットランド</span>へ渡り、地元の住民や報道陣の間で人気者となった。動物園で余生を過ごした退役後も、訪れた元戦友たちがポーランド語で声をかけると、嬉しそうに応えてタバコをねだったという。"
         }
       ],
-      "source_wiki": "Wikipedia（英語版）「Pamulang」",
-      "source_image": "画像 id:user:San33 / Wikimedia Commons / CC BY-SA 3.0"
+      "source_wiki": "Wikipedia（日本語版）「ヴォイテク (兵隊クマ)」",
+      "source_image": "画像 Imperial War Museum / Wikimedia Commons / Public domain"
     },
     {
-      "category": "歴史・人物",
-      "title": "修道女が開いた遺伝学研究室",
-      "keyfact_col1": "豪州初の相談窓口",
-      "keyfact_col2": "染色体分析を開拓",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/82/Sister_Regis_Mary_Dunne%2C_nun_and_biochemist.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://en.wikipedia.org/wiki/Mary_Dunne_(scientist)",
-      "qid": "Q104650443",
-      "caption": "豪州における遺伝学の礎を築いた修道女メアリー・ダン",
+      "category": "歴史・考古学",
+      "title": "一頭の豚が引き起こした戦争",
+      "keyfact_col1": "境界線が曖昧な島",
+      "keyfact_col2": "唯一の犠牲者は豚",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/13/PigWar-boundaries.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%96%E3%82%BF%E6%88%A6%E4%BA%89_(%E3%82%B5%E3%83%B3%E3%83%95%E3%82%A2%E3%83%B3%E8%AB%B8%E5%B3%B6)",
+      "qid": "Q1064335",
+      "caption": "サンフアン諸島で対峙した米英の駐屯地",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "敬虔なカトリックの修道女でありながら、豪州の遺伝学と生命倫理の先駆者となったのが<span class=\"hl\">シスター・レジス・メアリー・ダン</span>である。1946年にマーシー修道会に入会した彼女は、教区の高校で教鞭を執った後、病院で働きながら夜学で<span class=\"hl\">臨床検査技術を学んだ</span>。"
-        },
-        {
-          "type": "subhead",
-          "text": "祈りと白衣の二重生活"
+          "html": "1859年、北米太平洋岸の<span class=\"hl\">サンフアン諸島</span>で、米英両大国が一触即発の軍事対立に突入した。事の発端は1846年の<span class=\"hl\">オレゴン条約</span>である。国境の海峡の記述が曖昧だったため、アメリカとイギリスの双方が島々の領有権を激しく主張していた。"
         },
         {
           "type": "paragraph",
-          "html": "血液学の研究を進めた彼女は<span class=\"hl\">独自の染色体分析法</span>を確立し、1960年に豪州クイーンズランド州初となる細胞遺伝学診断研究室を病院内に設立した。翌1961年には<span class=\"hl\">国内初の遺伝カウンセリング相談窓口</span>を開設し、祈りと科学の双方で人々の命と向き合い続けた。"
+          "html": "島では英<span class=\"hl\">ハドソン湾会社</span>がヒツジの放牧を営む一方、アメリカ人入植者も移住して緊張が高まっていた。条約締結から13年後の6月15日、米農民の畑に英国側の豚が侵入しジャガイモを荒らしたため、怒った農民がその豚を銃で射殺してしまった。"
+        },
+        {
+          "type": "subhead",
+          "text": "人命失われず平和的解決"
+        },
+        {
+          "type": "paragraph",
+          "html": "英側が農民の逮捕を警告したことで米陸軍が出動し、英海軍も軍艦を派遣して数千人規模の兵力が対峙する事態へ発展した。しかし現地の指揮官らは冷静さを保ち、豚一頭のために戦端を開く愚を避けて威嚇合戦に留め、共同軍事占領へと移行した。"
+        },
+        {
+          "type": "paragraph",
+          "html": "最終的に1872年、<span class=\"hl\">ドイツ皇帝</span>による仲裁で島はアメリカ領と裁定され、十数年に及ぶ対立は幕を閉じた。大英帝国と合衆国が正規軍を動員して正面衝突しかけたこの国際紛争において、流血を被った<span class=\"hl\">唯一の犠牲者</span>は、畑で撃たれた豚だけであった。"
         }
       ],
-      "source_wiki": "Wikipedia（英語版）「Mary Dunne (scientist)」",
-      "source_image": "画像 Unknown authorUnknown author / Wikimedia Commons / CC BY 4.0"
+      "source_wiki": "Wikipedia（日本語版）「ブタ戦争 (サンフアン諸島)」",
+      "source_image": "画像 Pfly / Wikimedia Commons / CC BY-SA 3.0"
     }
   ],
   "tomorrow_preview": [
-    "南極の氷下に眠る巨大火山群",
-    "切手に描かれた幻の国家機密",
-    "猫が市長に選ばれた米国の町"
+    "湖底に沈んだ蒸気機関車",
+    "全土で猫を数えた小国",
+    "三十年間時計を直す男"
   ]
 }
