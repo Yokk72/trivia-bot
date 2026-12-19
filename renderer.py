@@ -77,6 +77,7 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
             "keyfact_col1": art.keyfact_col1,
             "keyfact_col2": art.keyfact_col2,
             "image_url": final_img_url,
+            "image_aspect": 1.0 if used_illus else float(cand.get("image_aspect") or 1.33),
             "is_ai_illustration": used_illus,
             "url": cand["effective_url"],
             "qid": cand.get("qid", ""),
@@ -85,6 +86,21 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
             "source_wiki": source_wiki,
             "source_image": source_image,
         })
+
+    # 実写真優先かつ最も横長な記事が確実に上段01（インデックス0）へ来るよう並び替えを保証
+    if len(rendered_articles) >= 2:
+        best_top_idx = max(
+            range(len(rendered_articles)),
+            key=lambda idx: (
+                0 if rendered_articles[idx]["is_ai_illustration"] else (1 if rendered_articles[idx]["image_url"] else -1),
+                rendered_articles[idx]["image_aspect"],
+            ),
+        )
+        if best_top_idx != 0:
+            rendered_articles[0], rendered_articles[best_top_idx] = (
+                rendered_articles[best_top_idx],
+                rendered_articles[0],
+            )
 
     mini_data = None
     if mini_candidate and getattr(bundle, "mini_trivia", None):
@@ -142,6 +158,7 @@ def render_png_from_data(render_data: dict, out_path: str):
         () => {
             const root = document.documentElement;
             const pageEl = document.querySelector('.newspaper-page');
+            const topLeftCol = document.querySelector('.top-left-col');
             const topRight = document.querySelector('.top-right-content');
             const topFig = document.querySelector('.top-fig');
             const topImg = document.querySelector('.top-fig img');
@@ -184,18 +201,35 @@ def render_png_from_data(render_data: dict, out_path: str):
                 });
             }
 
+            function getTopRightRealHeight() {
+                // align-self: start + display: flow-root に加え、子要素の最下端からも安全に実高さを算出
+                const rect = topRight.getBoundingClientRect();
+                let maxBottom = rect.top;
+                Array.from(topRight.children).forEach(ch => {
+                    const b = ch.getBoundingClientRect().bottom;
+                    if (b > maxBottom) maxBottom = b;
+                });
+                return Math.max(rect.height, maxBottom - rect.top);
+            }
+
             function optimizeTopRow() {
                 if (topImg) {
                     topImg.style.height = 'auto';
-                    topImg.classList.remove('auto-crop');
+                    topImg.style.width = '100%';
+                    topImg.style.maxWidth = '100%';
+                    topImg.classList.remove('auto-crop', 'fit-height-contain');
+                }
+                if (topFig) {
+                    topFig.classList.remove('is-height-fitted');
                 }
 
-                let bestPct = 52, bestDiff = Infinity;
-                for (let pct = 42; pct <= 60; pct += 2) {
+                // 1) 通常モード（幅100%・切り抜きなし）で左右の実高さ差が最小になる比率を探索
+                let bestPct = 50, bestDiff = Infinity;
+                for (let pct = 38; pct <= 60; pct += 2) {
                     root.style.setProperty('--top-left-pct', pct + '%');
                     fitTitles();
                     const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + (topFig ? topFig.getBoundingClientRect().height : 0);
-                    const rightH = topRight.getBoundingClientRect().height;
+                    const rightH = getTopRightRealHeight();
                     const diff = Math.abs(naturalLeftH - rightH);
                     if (diff < bestDiff) {
                         bestDiff = diff;
@@ -205,23 +239,55 @@ def render_png_from_data(render_data: dict, out_path: str):
                 root.style.setProperty('--top-left-pct', bestPct + '%');
                 fitTitles();
 
+                let heightFitted = false;
                 if (topImg && topFig) {
                     const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + topFig.getBoundingClientRect().height;
-                    const rightH = topRight.getBoundingClientRect().height;
-                    if (naturalLeftH - rightH > 45) {
-                        root.style.setProperty('--top-left-pct', '50%');
+                    const rightH = getTopRightRealHeight();
+
+                    // 2) 案A：それでも写真側が24px以上高い場合（縦長画像等）は切り抜きせず比率維持で高さフィット縮小
+                    if (naturalLeftH - rightH > 24) {
+                        const aspect = (topImg.naturalHeight && topImg.naturalWidth)
+                            ? (topImg.naturalWidth / topImg.naturalHeight)
+                            : 1.0;
+                        let fitBestPct = 44;
+                        let fitBestScore = -Infinity;
+                        let fitBestTargetH = 260;
+
+                        for (let pct = 36; pct <= 48; pct += 2) {
+                            root.style.setProperty('--top-left-pct', pct + '%');
+                            fitTitles();
+                            const rH = getTopRightRealHeight();
+                            const hH = topHeader.getBoundingClientRect().height;
+                            const cH = topCap ? topCap.getBoundingClientRect().height : 0;
+                            const availH = Math.max(200, Math.floor(rH - hH - cH - 18));
+                            const leftW = topLeftCol ? topLeftCol.getBoundingClientRect().width : 560;
+                            const scaledW = Math.min(leftW, availH * aspect);
+                            const fillRatio = leftW > 0 ? (scaledW / leftW) : 1;
+                            const score = availH * Math.pow(Math.max(0.25, fillRatio), 0.65);
+                            if (score > fitBestScore) {
+                                fitBestScore = score;
+                                fitBestPct = pct;
+                                fitBestTargetH = availH;
+                            }
+                        }
+
+                        root.style.setProperty('--top-left-pct', fitBestPct + '%');
                         fitTitles();
-                        const capH = topCap ? topCap.getBoundingClientRect().height : 0;
-                        const targetH = Math.max(
-                            280,
-                            Math.round(topRight.getBoundingClientRect().height - topHeader.getBoundingClientRect().height - capH - 16)
-                        );
-                        topImg.style.height = targetH + 'px';
-                        topImg.classList.add('auto-crop');
-                        bestPct = 50;
+                        topImg.style.width = 'auto';
+                        topImg.style.maxWidth = '100%';
+                        topImg.style.height = fitBestTargetH + 'px';
+                        topImg.classList.add('fit-height-contain');
+                        topFig.classList.add('is-height-fitted');
+                        bestPct = fitBestPct;
+                        heightFitted = true;
                     }
                 }
-                return bestPct;
+                return {
+                    pct: bestPct,
+                    heightFitted: heightFitted,
+                    leftH: Math.round(topHeader.getBoundingClientRect().height + 10 + (topFig ? topFig.getBoundingClientRect().height : 0)),
+                    rightH: Math.round(getTopRightRealHeight())
+                };
             }
 
             function optimizeBottomRow() {
@@ -273,7 +339,7 @@ def render_png_from_data(render_data: dict, out_path: str):
                 if (err < bestRatioErr) { bestRatioErr = err; bestWidth = w; }
             }
             root.style.setProperty('--page-width', bestWidth + 'px');
-            const topLeftPct = optimizeTopRow();
+            const topResult = optimizeTopRow();
             optimizeBottomRow();
             fitCaptionsKeepFontSize();
 
@@ -293,7 +359,10 @@ def render_png_from_data(render_data: dict, out_path: str):
                 width: pageEl.offsetWidth,
                 height: pageEl.offsetHeight,
                 ratio: +(pageEl.offsetHeight / pageEl.offsetWidth).toFixed(2),
-                topLeftPct: topLeftPct,
+                topLeftPct: topResult.pct,
+                topHeightFitted: topResult.heightFitted,
+                topLeftH: topResult.leftH,
+                topRightH: topResult.rightH,
                 previewFs: finalPreviewFs
             };
         }
