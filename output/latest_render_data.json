@@ -3,108 +3,113 @@
   "tomorrow_str": "2026.12.21（月）",
   "articles": [
     {
-      "category": "奇妙な事物・珍現象",
-      "title": "謎の超大爆発と倒木地帯",
-      "keyfact_col1": "五メガトンの破壊力",
-      "keyfact_col2": "夜空を焦がす光",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/1280px-Tunguska_Ereignis-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%84%E3%83%B3%E3%82%B0%E3%83%BC%E3%82%B9%E3%82%AB%E5%A4%A7%E7%88%86%E7%99%BA",
-      "qid": "Q125953",
-      "caption": "1908年ツングースカの倒木地帯",
+      "category": "発明・技術",
+      "title": "イラン初の量産型無人機",
+      "keyfact_col1": "米国製標的機が母体",
+      "keyfact_col2": "九〇〇キロで飛ぶ機体",
+      "image_url": "",
+      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><path d='M 50 140 L 350 140' stroke='#B9AB8C' stroke-width='2' stroke-dasharray='5,5'/><polygon points='180,130 320,115 320,145' fill='#5C5346'/><polygon points='190,135 150,110 160,140' fill='#B86B43'/><line x1='150' y1='110' x2='130' y2='100' stroke='#302D27' stroke-width='2'/><circle cx='325' cy='130' r='12' fill='#B86B43'/></svg>",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%A9%E3%83%BC%E3%83%AB_(%E8%88%AA%E7%A9%BA%E6%A9%9F)",
+      "qid": "Q1734367",
+      "caption": "カラール飛行の様子（挿絵）",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">ツングースカ大爆発</span>は、一九〇八年六月三十日の朝にロシア帝国領中央シベリアの上空で<span class=\"hl\">隕石によって起こった爆発</span>である。直径五十から六十メートルの隕石が大気中で爆発して強烈な空振が発生し、爆心地から半径約三十から五十キロメートルの森林が炎上した。約二千百平方キロメートルの範囲の樹木がなぎ倒され、遠く離れた場所の窓ガラスも割れるなど、凄まじい規模の衝撃が記録されている。"
+          "html": "カラールはイランで開発され、二〇〇九年に初飛行した<span class=\"hl\">無人攻撃機</span>である。一九七〇年代にアメリカ合衆国で開発された無人標的曳航機である<span class=\"hl\">MQM-107ストリーカー</span>をベースに開発されていると考えられており、長時間の滞空能力を優先せず高速での爆撃が可能な機体となっている。軍事専門家からはクローンではないかという指摘もある。"
         },
         {
           "type": "paragraph",
-          "html": "爆発によって生じたキノコ雲は数百キロメートル離れた場所からも目撃され、イルクーツクでは地震が観測された。物質が気化して巨大な夜光雲を形成したため、アジアからヨーロッパにかけての広い範囲で数夜にわたって夜空が明るく輝いた。ロンドンでは真夜中に人工灯火なしに新聞を読めるほどであったと伝えられており、地球表面にはほとんど存在しない元素のイリジウムが爆発地点から検出されている。"
+          "html": "イランのメディアが伝えたところによれば、カラールは千キロの<span class=\"hl\">航続距離</span>を持ち、百十五キロの爆弾二発または二百二十七キロの<span class=\"hl\">精密誘導爆弾</span>を搭載可能である。さらに中国製対艦ミサイルのコピーであるコウサル四発もしくはナスル十一発を搭載する事も可能とされ、中東地域の親イラン系シーア派民兵組織に供給されていると見られている。"
         },
         {
           "type": "subhead",
-          "text": "現地調査の歩み"
+          "text": "発進と着陸の仕組み"
         },
         {
           "type": "paragraph",
-          "html": "第一次世界大戦やロシア革命の混乱があり、<span class=\"hl\">初の現地調査</span>は爆発から十三年後の一九二一年に行われた。鉱物学者レオニード・クーリックを中心とする調査団がツングースらから聞き取りを行い、落下する火球の目撃や二十数回に及ぶ衝撃音を確認している。その後も数度の探検が行われ、大規模な<span class=\"hl\">倒木地帯の中心</span>が発見されたものの、鉄隕石が落ちた直接的な証拠は長らく見つからなかった。"
+          "html": "カラールは全長四メートルの機体サイズを持ち、ターボジェットエンジンにより最高で<span class=\"hl\">時速九〇〇キロ</span>程度の飛行速度を有する。離陸にはロケットアシストを用い、機体の着陸や回収の際にはパラシュートが用いられる。<span class=\"hl\">シリア内戦</span>での実戦投入が確認されているほか、様々な武装を積んで中東の空を飛ぶ無人機として注目を集めている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「ツングースカ大爆発」",
-      "source_image": "画像:Leonid Kulik, the expedition to the Tunguska event / Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（日本語版）「カラール (航空機)」",
+      "source_image": "挿絵: AI作成イラスト"
     },
     {
-      "category": "発明・技術",
-      "title": "驚異の伝書鳩カメラ",
-      "keyfact_col1": "小型カメラの搭載",
-      "keyfact_col2": "航空ショーでの発表",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Bundesarchiv_Bild_183-R01996%2C_Brieftaube_mit_Fotokamera_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E9%B3%A9%E3%82%AB%E3%83%A1%E3%83%A9",
-      "qid": "Q58726",
-      "caption": "1907年ドイツの鳩カメラ",
+      "category": "動物・昆虫",
+      "title": "地球を往復する旅鳥",
+      "keyfact_col1": "北極と南極を往来",
+      "keyfact_col2": "往復三万キロの飛翔",
+      "image_url": "",
+      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><path d='M 80 180 Q 200 80 320 180' stroke='#302D27' stroke-width='3' fill='none'/><path d='M 180 120 Q 200 100 220 130' stroke='#B86B43' stroke-width='3' fill='none'/><circle cx='200' cy='110' r='20' fill='#5C7366' opacity='0.5'/></svg>",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%AD%E3%83%A7%E3%82%AF%E3%82%A2%E3%82%B8%E3%82%B5%E3%82%B7",
+      "qid": "Q26800",
+      "caption": "キョクアジサシ（挿絵）",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">鳩カメラ</span>は、ドイツ人の<span class=\"hl\">ユリウス・ノイブロンナー</span>が千九0七年に発明した写真の空中撮影技術である。彼は薬剤師であり医薬品の配達にも鳩を使っていたが、伝書鳩にアルミの前部ハーネスを着せてタイマー機能付きの軽い<span class=\"hl\">ミニチュアカメラ</span>を取り付けるという斬新なアイデアを思いついた。ドイツではじめ特許が認められなかったが、鳩を使って撮った写真の本物が確認され、あらためて特許として認められた。"
+          "html": "キョクアジサシはチドリ目カモメ科に分類される鳥類の一種であり、<span class=\"hl\">最も長距離の渡り</span>をする鳥の一つとして広く知られている。<span class=\"hl\">体長は三十九センチ</span>ほどでハトくらいの大きさである。成鳥の夏羽は嘴と足が赤く、頭が黒く、背中は薄い灰色をしている。冬羽や幼鳥では嘴と足が黒くなり、後頭部が黒く変化するという特徴を持っている。"
         },
         {
           "type": "paragraph",
-          "html": "ノイブロンナーは自分のやり方を本にしてドレスデン国際写真連盟で発表したほか、航空ショーでは写真をポストカードにして販売した。かつては空中査察に利用するなど<span class=\"hl\">軍事利用</span>の可能性があると考えられており、第一次世界大戦の戦場でのテストでは見込のありそうな結果が出た。しかし移動式の鳩小屋をどうするかという難問にぶつかり、<span class=\"hl\">航空技術</span>の急速な発達とともに軍事方面からの関心は薄れていった。"
+          "html": "夏の北極圏で繁殖し、太平洋東部と大西洋東部に分かれて南半球へ渡る生態を持つ。非繁殖期は夏の南極周辺海域ですごし、繁殖期にはふたたび北極圏へ渡る。いわば<span class=\"hl\">白夜を求めて</span>旅をする鳥であり、一年間の渡りの距離が<span class=\"hl\">九万一千キロ</span>に及ぶこともあり、日本は渡りのルートから外れており迷鳥としてときおり記録される程度である。"
         },
         {
           "type": "subhead",
-          "text": "現代への継承"
+          "text": "長寿の生態と特徴"
         },
         {
           "type": "paragraph",
-          "html": "鳩カメラのアイデアは一九三〇年代にスイスの時計職人の手によって短い間復活し、第二次世界大戦では大量の軍鳩が展開された。アメリカ中央情報局も偵察用の鳩カメラを開発したが詳細は機密指定されている。現在では小型カメラを動物に取り付ける<span class=\"hl\">クリッターカム</span>として、研究者やアーティストたちに広く利用されるようになっており、かつてのユニークな発想が形を変えて現代に受け継がれている。"
+          "html": "アジサシに似ているが嘴と足が短く見え、さらに夏羽では嘴と足が赤いので他の鳥と明確に区別することができる。<span class=\"hl\">寿命は最長で三十年</span>に達すると言われており、長きにわたって地球規模の壮大な移動を繰り返す。過酷な環境のなかを力強く生き抜くその姿は、多くの研究者や鳥類愛好家たちから驚異の対象として見なされ続けている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「鳩カメラ」",
-      "source_image": "画像:Bundesarchiv_Bild_183-R01996,_Brieftaube_mit_Fotokamera.jpg: o.Ang. derivative w / Wikimedia Commons / CC BY-SA 3.0 de"
+      "source_wiki": "Wikipedia（日本語版）「キョクアジサシ」",
+      "source_image": "挿絵: AI作成イラスト"
     },
     {
       "category": "文化・風習",
-      "title": "動物を断罪する裁判",
-      "keyfact_col1": "合計百四十二件",
-      "keyfact_col2": "中世ヨーロッパの法理",
-      "image_url": "https://live.staticflickr.com/4306/36236924455_05dcbe0958_b.jpg",
-      "url": "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%89%A9%E8%A3%81%E5%88%A4",
-      "qid": "Q1411630",
-      "caption": "中世の法廷と動物訴訟（参考）",
+      "title": "レントゲン盤の音楽",
+      "keyfact_col1": "骨の写真を再利用",
+      "keyfact_col2": "ソ連時代の非合法盤",
+      "image_url": "",
+      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><circle cx='200' cy='140' r='90' fill='#5C5346'/><circle cx='200' cy='140' r='70' fill='#EFE6D2'/><circle cx='200' cy='140' r='50' fill='#B9AB8C'/><circle cx='200' cy='140' r='20' fill='#302D27'/></svg>",
+      "url": "https://ja.wikipedia.org/wiki/%E8%82%8B%E9%AA%A8%E3%83%AC%E3%82%B3%E3%83%BC%E3%83%89",
+      "qid": "Q7322429",
+      "caption": "肋骨レコード盤（挿絵）",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">動物裁判</span>とは、中世ヨーロッパなどにおいて行われた、人間に危害を加えるなどした動物の<span class=\"hl\">法的責任を問う</span>ために行われた裁判手続を指す。西洋における史料上で確認できる動物裁判は、<span class=\"hl\">有罪となったもの</span>だけでも合計百四十二件記録されている。この裁判は十二世紀から十八世紀の時代に見られ、特に活発だったのは十五世紀から十七世紀の間であり、その三世紀における裁判は百二十二件を数えている。"
+          "html": "肋骨レコードは一四年代から一六年代にかけてソビエト連邦で流通した、肋骨や頭蓋骨などが写った<span class=\"hl\">X線フィルム</span>を再利用したソノシート形式のレコード盤である。ソ連時代の地下出版である<span class=\"hl\">サミズダート</span>の一種であり、放送が禁じられていた国内外の音楽家やロックンロールといった非合法な楽曲を流通させるための大切な手段となっていた。"
         },
         {
           "type": "paragraph",
-          "html": "キリスト教世界において、罪を犯した物は人間でも動物でも植物でも裁かれなければならないという文化の土壌が存在したため、このような裁判が行われた。裁判の流れとしては、<span class=\"hl\">原告側弁護人</span>が被害の見積りや被告の身体的特徴を調べた請願書を提出し、司教代理判事が大声で出廷を命じる形式がとられていた。しかし被告側が現れないことも多く、独特の弁護が行われることもあった。"
+          "html": "自作のレコード製作機によって使用済みの<span class=\"hl\">レントゲン写真</span>へ溝を刻むことで片面のみのレコード盤が作られた。ロシアの音楽学者によれば溝は特殊な機械により<span class=\"hl\">七八回転盤</span>として刻まれ、品質はひどかったが価格は一ルーブルから二分の一個ほどであった。また耐久性は非常に低く五回から十回程度しか再生できなかった。"
         },
         {
           "type": "subhead",
-          "text": "実際の処分事例"
+          "text": "多様な呼称と歴史の背景"
         },
         {
           "type": "paragraph",
-          "html": "千百二十年に行われた裁判では、ブドウ畑のケムシに対して<span class=\"hl\">破門判決</span>が下されている。また、千三百二十年に農業被害を出す害虫へ別の場所への移動が命じられ、応じずに殺処分された事例もある。さらに千三百八十六年には、赤ちゃんを蹴り殺したブタに対して<span class=\"hl\">絞首刑</span>が言い渡されるなど、現代では考えられない厳格な法的手続きが動物に対しても真剣に適用されていたのである。"
+          "html": "呼び名は一定しておらずリヨーブラや<span class=\"hl\">骨のジャズ</span>などと呼ばれ、日本では西野肇が紹介した他ボーンレコードとも呼ばれる。一九四六年にポーランド人の男がレニングラードにレコード製作機を持ち込み、おみやげ用と称して客の声を録音したのち夜間に<span class=\"hl\">海賊盤</span>を製造して愛好家に売りさばいたことが歴史の大きな発端となった。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「動物裁判」",
-      "source_image": "参考画像:failing_angel / Flickr via Openverse / CC BY-NC-SA 2.0"
+      "source_wiki": "Wikipedia（日本語版）「肋骨レコード」",
+      "source_image": "挿絵: AI作成イラスト"
     }
   ],
   "mini_trivia": {
-    "title": "文庫カバーのピカソ",
-    "text": "白水Uブックスの発刊当初のカバーには、パブロ・ピカソのデッサン『FAUNSKOPF』が使われていた。",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Lit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "url": "https://ja.wikipedia.org/wiki/%E7%99%BD%E6%B0%B4U%E3%83%96%E3%83%83%E3%82%AF%E3%82%B9",
-    "qid": "Q11579900",
-    "source_wiki": "Wikipedia（日本語版）「白水Uブックス」",
-    "source_image": "画像:Kzhr / Wikimedia Commons / CC BY-SA 3.0"
+    "title": "ボッチャの別名",
+    "text": "ルールが氷上のカーリングと似ていることから地上のカーリングとも称される。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Paralympics_Beijing_2008_286.JPG/1280px-Paralympics_Beijing_2008_286.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "svg_html": "",
+    "image_caption": "（競技の様子）",
+    "url": "https://ja.wikipedia.org/wiki/%E3%83%9C%E3%83%83%E3%83%81%E3%83%A3",
+    "qid": "Q3285658",
+    "source_wiki": "Wikipedia（日本語版）「ボッチャ」",
+    "source_image": "画像:Stig Morten Skjæran / Wikimedia Commons / CC BY-SA 3.0"
   },
   "tomorrow_preview": [
-    "骨のレコードの秘密",
-    "世界一長旅をする鳥",
-    "イランの無人攻撃機"
+    "鉄筋コンクリート船の謎",
+    "1912年のポーカー映画",
+    "9.11テロ事件の真実"
   ]
 }
