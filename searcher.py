@@ -15,7 +15,7 @@ except Exception:
     pass
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/7.1 (https://github.com/Yokk72/trivia-bot; bot)"
+    "User-Agent": "TriviaMorningBot/7.2 (https://github.com/Yokk72/trivia-bot; bot)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_GEMINI_ERRORS = (
@@ -47,11 +47,18 @@ BAD_IMAGE_KEYWORDS = (
     "padlock", "stub", "disambig", "symbol", "nuvola"
 )
 
+NON_FREE_LICENSE_KEYWORDS = (
+    "fair use", "fairuse", "non-free", "nonfree",
+    "all rights reserved", "copyrighted free use is not", "restrictive"
+)
+
 BORING_TITLE_KEYWORDS = (
     "一覧", "曖昧さ回避", "list of ", "(disambiguation)", "駅", "市町村",
     "の行政区画", "の町丁", "中学校", "高等学校", "小学校", "の選手一覧",
     "district", "municipality", "railway station", "county,"
 )
+
+_NON_FREE_SENTINEL = "__NON_FREE__"
 
 
 class SearchTarget(BaseModel):
@@ -72,6 +79,15 @@ class CandidateScore(BaseModel):
     is_true_story: bool = Field(description="確認できる実話・珍事件・具体的な出来事や逸話が中心か")
     is_plain_geo_or_bio: bool = Field(
         description="単なる市町村・行政区・施設・駅の紹介、または特筆すべき珍事件のない普通の人物伝なら true"
+    )
+    is_plain_fiction_synopsis: bool = Field(
+        description=(
+            "小説・映画・ドラマ・漫画・ゲーム等の単なるあらすじ紹介・設定や世界観の紹介記事なら true。"
+            "フィクション関連でも『実在の奇妙な制作裏話・騒動・珍記録』が記事の主軸であれば false"
+        )
+    )
+    has_clear_trivia_hook: bool = Field(
+        description="読者が『へぇ〜』と驚く明確な意外性・由来・オチがある雑学なら true。単なる概要紹介だけなら false"
     )
     surprise_10: float = Field(ge=0, le=10)
     fun_10: float = Field(ge=0, le=10)
@@ -109,6 +125,19 @@ class WikiImageStrength(BaseModel):
         description="is_weak_generic_place が true の場合のみ、出来事や主題そのものの実写真をCommons/Openverseで探す具体的な英語検索語1〜2個"
     )
     reason: str = Field(description="判定理由を15〜30文字で簡潔に記述")
+
+
+class ParentContextPlan(BaseModel):
+    needs_parent_context: bool = Field(
+        description=(
+            "この記事が『〇〇暴動』『〇〇事件』『〇〇騒動』などの派生記事で、中心となる対象物・制度・現象（例：キャベツ畑人形）の正体が"
+            "本文冒頭で十分に説明されておらず、初見の読者が『そもそもそれは何なのか』分からない場合は true。本文内で十分に説明されていれば false"
+        )
+    )
+    parent_lang: str = Field(default="ja", description="親記事を探すWikipedia言語コード（ja または en）")
+    parent_title: str = Field(default="", description="親記事の正確なWikipedia記事名（例：キャベツ畑人形 / Cabbage Patch Kids）")
+    parent_en_query: str = Field(default="", description="親対象そのものの実写真をCommons/Openverseで探す英語固有名詞（例：Cabbage Patch Kids doll）")
+    subject_focus_ja: str = Field(default="", description="記事本文やイラストの中心に据えるべき対象の日本語名（例：キャベツ畑人形）")
 
 
 # ==========================================
@@ -196,6 +225,13 @@ def _is_boring_title(title: str) -> bool:
     return any(ng in lt for ng in BORING_TITLE_KEYWORDS)
 
 
+def _is_non_free_license(license_str: str, non_free_flag: str = "") -> bool:
+    if (non_free_flag or "").strip().lower() == "true":
+        return True
+    low = (license_str or "").lower()
+    return any(ng in low for ng in NON_FREE_LICENSE_KEYWORDS)
+
+
 # ==========================================
 # Step 1: 候補抽出・冒頭確認（外国語版限定の実測付き）
 # ==========================================
@@ -250,14 +286,18 @@ def _search_wiki_and_get_intro(lang: str, suggested_title: str, query: str, seen
     return None
 
 
-def _looks_like_plain_geo_or_bio_extract(extract: str) -> bool:
-    head = extract[:140].lower()
+def _looks_like_plain_geo_bio_or_fiction(extract: str) -> bool:
+    head = extract[:180].lower()
     ng_patterns = (
         "にある市", "にある町", "にある村", "の行政区", "に位置する", "の駅である",
         "is a village in", "is a town in", "is a city in", "is a municipality in",
         "is a commune in", "is a district in", "is a railway station",
         "was a politician", "is a footballer", "was an american politician",
         "日本の政治家", "日本の実業家", "日本のサッカー選手", "日本の野球選手",
+        # 単なるフィクション作品紹介のランダム混入を抑止
+        "is a novel by", "is a fantasy novel", "is a science fiction novel",
+        "is a television series", "is an american film", "is a video game developed",
+        "の小説である", "のテレビドラマ", "の漫画作品", "によるライトノベル",
     )
     return any(p in head for p in ng_patterns)
 
@@ -281,7 +321,7 @@ def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) ->
                 t, u, ex = p.get("title", ""), p.get("fullurl", ""), (p.get("extract") or "").strip()
                 if not t or not u or u in seen_urls or len(ex) < min_len:
                     continue
-                if _is_boring_title(t) or _looks_like_plain_geo_or_bio_extract(ex):
+                if _is_boring_title(t) or _looks_like_plain_geo_bio_or_fiction(ex):
                     continue
                 if "曖昧さ回避" in ex or "may refer to:" in ex.lower():
                     continue
@@ -317,9 +357,9 @@ def discover_and_score_candidates(
         + "\n".join(f"- {ang}" for ang in picked_angles) + "\n\n"
         "【内訳と方針】\n"
         "- 9〜10件：本編3記事向け。ネットの定番奇譚リストの使い回しに偏らず、マイナーな裏文化・珍技術・日用品の歴史・奇妙な制度や商売・実話を掘り起こすこと。\n"
-        "- 2〜3件：ちょこっと雑学向け。短くても由来や意外な事実が2〜3文（110〜150字）で語れる豆知識。\n"
+        "- 2〜3件：ちょこっと雑学向け。**必ず『へぇ〜』と驚く明確な由来・仕組み・意外なオチがある豆知識**（110〜150字で語れるもの）。\n"
         "- Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
-        "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝。\n"
+        "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、**単なる小説・映画・ドラマ・ゲームのあらすじや世界観紹介**（フィクション関連は実在の奇妙な制作裏話・騒動・珍記録がある記事のみ可）。\n"
         "- 必ず該当言語版Wikipediaに実在する正確な記事名（`suggested_title`）と検索語（`search_query`）を出すこと。\n"
         f"- 既出と重複させないこと：{used_sample}\n"
         f"- 直近の配信カテゴリ：{recent_cat_str}\n"
@@ -380,6 +420,8 @@ def discover_and_score_candidates(
         "・rarity_10 (20%): 珍しさ・知名度の低さ（『日本語版なし・外国語版限定★』やマイナーな裏文化・珍技術は特に高評価）\n"
         "・depth_10 (20%): 400字以上の長文にできる背景・経緯の充実度（短い豆知識は2〜5点、単なる地名・普通の経歴は0〜2点）\n"
         "・is_plain_geo_or_bio: 単なる市町村・施設・駅、普通の人物伝なら true\n"
+        "・is_plain_fiction_synopsis: 小説・映画・ドラマ・漫画・ゲームの単なるあらすじや世界観紹介なら true（実在の奇妙な制作裏話・騒動・珍記録が中心なら false）\n"
+        "・has_clear_trivia_hook: 読者が『へぇ〜』と納得する具体的な意外性・オチ・由来があるなら true。ただの概要紹介なら false\n"
         "・image_search_queries: Wikipedia記事に画像がない場合にCommons/Openverseで主題そのものの実写真を探す具体的な英語固有名詞1〜2個\n"
         "・カテゴリ（15種から選択）: " + " / ".join(CATEGORIES) + "\n\n"
         + "\n\n".join(cand_lines)
@@ -394,7 +436,8 @@ def discover_and_score_candidates(
         if not s:
             continue
         is_foreign_only = not c.get("has_ja_wiki", True)
-        foreign_bonus = 8.0 if (is_foreign_only and not s.is_plain_geo_or_bio and s.depth_10 >= 5.0) else 0.0
+        is_usable = (not s.is_plain_geo_or_bio) and (not s.is_plain_fiction_synopsis) and s.has_clear_trivia_hook
+        foreign_bonus = 8.0 if (is_foreign_only and is_usable and s.depth_10 >= 5.0) else 0.0
         total_100 = round(
             s.surprise_10 * 3.5 + s.fun_10 * 2.5 + s.rarity_10 * 2.0 + s.depth_10 * 2.0 + foreign_bonus, 2
         )
@@ -405,6 +448,8 @@ def discover_and_score_candidates(
             "era": s.era.strip() or "不明",
             "is_true_story": s.is_true_story,
             "is_plain_geo_or_bio": s.is_plain_geo_or_bio,
+            "is_plain_fiction_synopsis": s.is_plain_fiction_synopsis,
+            "has_clear_trivia_hook": s.has_clear_trivia_hook,
             "is_foreign_only": is_foreign_only,
             "surprise_10": s.surprise_10,
             "fun_10": s.fun_10,
@@ -414,12 +459,18 @@ def discover_and_score_candidates(
         })
         evaluated.append(item)
 
-    filtered = [x for x in evaluated if not x["is_plain_geo_or_bio"]]
-    return filtered if len(filtered) >= 4 else evaluated
+    strict_filtered = [
+        x for x in evaluated
+        if not x["is_plain_geo_or_bio"] and not x["is_plain_fiction_synopsis"] and x["has_clear_trivia_hook"]
+    ]
+    if len(strict_filtered) >= 4:
+        return strict_filtered
+    relaxed_filtered = [x for x in evaluated if not x["is_plain_geo_or_bio"] and not x["is_plain_fiction_synopsis"]]
+    return relaxed_filtered if len(relaxed_filtered) >= 4 else evaluated
 
 
 # ==========================================
-# 画像探索（第1段階: Wikipedia日⇔英実写真 / 案B: 弱い場所写真の差し替え判定 / 第2段階: 視覚検閲付き関連実写真 / 最終: イラスト枠）
+# 画像探索（Fair use自動除外・日⇔英補完・親記事補完・案B・関連実画像視覚検閲）
 # ==========================================
 def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
     if not url or any(bad in url.lower() for bad in BAD_IMAGE_KEYWORDS):
@@ -444,7 +495,8 @@ def _download_image_bytes(url: str) -> tuple[bytes, str] | None:
     return None
 
 
-def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None:
+def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | str | None:
+    """ファイル名からメタ情報を取得。非フリー(Fair use)なら _NON_FREE_SENTINEL を返す。"""
     clean_file = file_title if file_title.startswith("File:") else f"File:{file_title}"
     for api_base in ("https://commons.wikimedia.org/w/api.php", f"https://{lang}.wikipedia.org/w/api.php"):
         data = _wiki_get_json(
@@ -465,16 +517,23 @@ def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None
             if not infos:
                 continue
             info = infos[0]
+            meta = info.get("extmetadata", {})
+            lic_short = _clean_html_text(meta.get("LicenseShortName", {}).get("value", ""))
+            lic_usage = _clean_html_text(meta.get("UsageTerms", {}).get("value", ""))
+            non_free_val = (meta.get("NonFree", {}).get("value") or "")
+            if _is_non_free_license(f"{lic_short} {lic_usage}", non_free_val):
+                print(f"[INFO] 非フリー(Fair use)画像を除外: {clean_file} ({lic_short or 'NonFree'})", flush=True)
+                return _NON_FREE_SENTINEL
+
             thumb_url = info.get("thumburl") or info.get("url", "")
             w = info.get("thumbwidth") or info.get("width", 0)
             h = info.get("thumbheight") or info.get("height", 0)
             if not _is_valid_image_meta(thumb_url, w, h):
                 return None
-            meta = info.get("extmetadata", {})
             return {
                 "url": thumb_url, "width": w or 800, "height": h or 600,
                 "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
-                "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
+                "license": lic_short,
                 "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
                 "file_title": file_title, "source_site": "Wikimedia Commons",
                 "image_source_kind": "wiki", "is_external": False,
@@ -487,13 +546,9 @@ def _find_wiki_article_image(lang: str, title: str, page_obj: dict) -> dict | No
     thumb_obj = page_obj.get("thumbnail", {})
     if page_image_name and _is_valid_image_meta(thumb_obj.get("source", ""), thumb_obj.get("width", 0), thumb_obj.get("height", 0)):
         credit = _fetch_image_credit_from_filename(lang, page_image_name)
-        if credit:
+        if isinstance(credit, dict):
             return credit
-        return {
-            "url": thumb_obj["source"], "width": thumb_obj.get("width", 800), "height": thumb_obj.get("height", 600),
-            "artist": "", "license": "", "description": "", "file_title": page_image_name,
-            "source_site": "Wikimedia Commons", "image_source_kind": "wiki", "is_external": False,
-        }
+        # _NON_FREE_SENTINEL の場合はフォールバックせず記事内の他フリー画像を探す
 
     data = _wiki_get_json(
         f"https://{lang}.wikipedia.org/w/api.php",
@@ -508,9 +563,9 @@ def _find_wiki_article_image(lang: str, title: str, page_obj: dict) -> dict | No
                 t = im.get("title", "")
                 if t and not any(bad in t.lower() for bad in BAD_IMAGE_KEYWORDS):
                     filtered_titles.append(t)
-        for t in filtered_titles[:5]:
+        for t in filtered_titles[:6]:
             credit = _fetch_image_credit_from_filename(lang, f"File:{t.split(':', 1)[-1]}")
-            if credit:
+            if isinstance(credit, dict):
                 return credit
     return None
 
@@ -520,7 +575,7 @@ def _collect_related_image_candidates(
     max_total: int = 3,
     exclude_urls: set[str] | None = None,
 ) -> list[dict]:
-    """CommonsとOpenverse(CC/PD)から主題に直接関連する実画像候補を最大3枚収集"""
+    """CommonsとOpenverse(CC/PDのみ)から主題に直接関連する実画像候補を最大3枚収集"""
     candidates: list[dict] = []
     seen_urls: set[str] = set(exclude_urls or ())
 
@@ -547,24 +602,28 @@ def _collect_related_image_candidates(
             if not infos:
                 continue
             info = infos[0]
+            meta = info.get("extmetadata", {})
+            lic_short = _clean_html_text(meta.get("LicenseShortName", {}).get("value", ""))
+            non_free_val = (meta.get("NonFree", {}).get("value") or "")
+            if _is_non_free_license(lic_short, non_free_val):
+                continue
             thumb_url = info.get("thumburl") or info.get("url", "")
             w = info.get("thumbwidth") or info.get("width", 0)
             h = info.get("thumbheight") or info.get("height", 0)
             if not _is_valid_image_meta(thumb_url, w, h) or thumb_url in seen_urls:
                 continue
             seen_urls.add(thumb_url)
-            meta = info.get("extmetadata", {})
             candidates.append({
                 "url": thumb_url, "width": w or 800, "height": h or 600,
                 "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
-                "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
+                "license": lic_short,
                 "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
                 "file_title": page.get("title", ""),
                 "source_site": "Wikimedia Commons",
                 "image_source_kind": "related", "is_external": True,
             })
 
-    # B: Openverse（CC0 / CC BY / PDM のみ。Commonsで3枚未満の分を補完）
+    # B: Openverse（CC0 / CC BY / PDM のみ）
     for q in queries[:2]:
         if len(candidates) >= max_total or not q:
             break
@@ -608,9 +667,6 @@ def _pick_matching_related_image(
     candidates: list[dict],
     current_img_part: types.Part | None = None,
 ) -> dict | None:
-    """Geminiの視覚チェックで『記事主題そのものの関連実画像』のみ厳格採用。
-    current_img_part が渡された場合（案B）は、元の場所写真より明確に優れている場合のみ差し替える。
-    """
     if not candidates:
         return None
 
@@ -637,9 +693,9 @@ def _pick_matching_related_image(
         contents: list = [header, "--- 現在の『元の写真』 ---", current_img_part]
     else:
         header = (
-            "以下のWikipedia記事について、添付する候補画像の中に『記事の主題・実物・現場・歴史資料を直接表す関連実画像』があるか厳格に判定してください。\n"
+            "以下のWikipedia記事について、添付する候補画像の中に『記事の主題・対象物・実物・現場・歴史資料を直接表す関連実画像』があるか厳格に判定してください。\n"
             "【厳守ルール】\n"
-            "- 主題そのものを写した実写真・当時の記録画・図版であれば最も適切な番号（1〜3）を選ぶこと。\n"
+            "- 主題そのものや中心となるモノ（例：騒動の原因となった人形そのもの）を写した実写真・当時の記録画であれば最も適切な番号（1〜3）を選ぶこと。\n"
             "- **雰囲気だけのイメージ写真・無関係な風景・単なるロゴ・別物・文脈不明な写真しか見当たらない場合は、迷わず `chosen_index = 0` を返すこと**（不合格時は専用AIイラストを生成します）。\n\n"
             f"記事名: {title}\n記事概要: {extract[:450]}\n"
         )
@@ -662,6 +718,105 @@ def _pick_matching_related_image(
     return None
 
 
+def _enrich_parent_context_if_needed(cand: dict) -> dict:
+    """選択肢1-A：派生事件記事（例：キャベツ畑暴動）の場合、中心対象（例：キャベツ畑人形）の
+    Wikipedia親記事から概要（文章用）とフリー実画像（画像未取得時）を自動補足する。
+    """
+    prompt = (
+        "以下のWikipedia記事を読み、初見の読者が記事を理解するために『中心となる対象物・制度・現象そのものの親記事』の補足が必要か判定してください。\n"
+        "【判定例】\n"
+        "- 『キャベツ畑暴動』の記事で、暴動の経緯ばかり書かれていて『そもそもキャベツ畑人形とは何か』の説明が不足 -> needs_parent_context = true / parent_title = 'キャベツ畑人形' / parent_en_query = 'Cabbage Patch Kids doll' / subject_focus_ja = 'キャベツ畑人形'\n"
+        "- 記事本文の冒頭自体で対象物や現象の正体が十分に説明されている（例：大悪臭、ノルウェーのバター不足、鳩カメラ） -> needs_parent_context = false\n\n"
+        f"言語: {cand['effective_lang']}\n"
+        f"記事名: {cand['effective_title']}\n"
+        f"本文冒頭:\n{cand['full_text'][:1000]}\n"
+    )
+    try:
+        plan = _call_gemini_structured(prompt, ParentContextPlan, temperature=0.1, timeout_ms=20_000)
+    except Exception as e:
+        print(f"[WARN] 親記事補足判定スキップ ({cand['effective_title']}): {e}", flush=True)
+        return cand
+
+    if not plan.needs_parent_context or not plan.parent_title.strip():
+        return cand
+
+    p_lang = (plan.parent_lang or cand["effective_lang"]).strip().lower()
+    if p_lang not in ("ja", "en", "fr", "de", "es", "it"):
+        p_lang = cand["effective_lang"]
+
+    parent_art = _fetch_wiki_article(p_lang, plan.parent_title.strip(), fetch_extract=True)
+    if not parent_art and plan.parent_en_query.strip():
+        parent_art = _fetch_wiki_article("en", plan.parent_en_query.strip(), fetch_extract=True)
+    if not parent_art:
+        resolved = _resolve_wiki_title_fallback(p_lang, plan.parent_title.strip())
+        if resolved:
+            parent_art = _fetch_wiki_article(p_lang, resolved, fetch_extract=True)
+
+    updated = dict(cand)
+    updated["subject_focus_ja"] = (plan.subject_focus_ja or plan.parent_title).strip()
+    if plan.parent_en_query.strip():
+        updated["parent_en_query"] = plan.parent_en_query.strip()
+
+    if parent_art and parent_art.get("extract"):
+        updated["parent_context_title"] = parent_art["title"]
+        updated["parent_context_extract"] = parent_art["extract"][:650]
+        print(
+            f"[INFO] 親記事補足を付与: [{cand['effective_title']}] <- [{parent_art['lang']}] {parent_art['title']}",
+            flush=True,
+        )
+
+    # 元記事に実画像がない場合のみ、親記事（日⇔英）または親対象名でのCommons/Openverseからフリー実画像を探索
+    if not updated.get("image_url"):
+        parent_img = None
+        if parent_art:
+            parent_img = _find_wiki_article_image(parent_art["lang"], parent_art["title"], parent_art["raw_page"])
+            if not parent_img and parent_art["lang"] == "ja" and parent_art.get("en_title"):
+                en_parent = _fetch_wiki_article("en", parent_art["en_title"], fetch_extract=False)
+                time.sleep(0.25)
+                if en_parent:
+                    parent_img = _find_wiki_article_image("en", en_parent["title"], en_parent["raw_page"])
+
+        if not parent_img:
+            p_queries = []
+            if plan.parent_en_query.strip():
+                p_queries.append(plan.parent_en_query.strip())
+            if parent_art and parent_art.get("en_title"):
+                p_queries.append(parent_art["en_title"])
+            elif parent_art and parent_art["lang"] == "en":
+                p_queries.append(parent_art["title"])
+            if p_queries:
+                p_cands = _collect_related_image_candidates(p_queries, max_total=3)
+                context_text = (updated.get("parent_context_extract") or "") + "\n" + updated["full_text"][:300]
+                parent_img = _pick_matching_related_image(
+                    updated["subject_focus_ja"] or updated["effective_title"],
+                    context_text,
+                    p_cands,
+                )
+
+        if parent_img:
+            w, h = parent_img.get("width") or 800, parent_img.get("height") or 600
+            updated.update({
+                "image_url": parent_img["url"],
+                "image_width": w,
+                "image_height": h,
+                "image_aspect": round(w / h, 3),
+                "image_artist": parent_img.get("artist", ""),
+                "image_license": parent_img.get("license", ""),
+                "image_description": parent_img.get("description", ""),
+                "image_file_title": parent_img.get("file_title", ""),
+                "image_source_site": parent_img.get("source_site", "Wikimedia Commons"),
+                "image_source_kind": "related",
+                "is_external_image": True,
+                "needs_illustration": False,
+            })
+            print(
+                f"[INFO] 親記事経由で実画像を取得: [{updated['effective_title']}] ({updated['image_source_site']})",
+                flush=True,
+            )
+
+    return updated
+
+
 def _maybe_upgrade_weak_wiki_image(cand: dict) -> dict:
     """案B：Wikipedia記事本体の写真が『普段の建物・風景だけ』の弱い写真か判定し、
     権利クリアな別実写真（Commons/Openverse）が見つかった場合のみ差し替える。見つからなければ元の写真を維持。
@@ -681,10 +836,8 @@ def _maybe_upgrade_weak_wiki_image(cand: dict) -> dict:
         "【判定基準】\n"
         "- `is_weak_generic_place = true` にするのは、記事の核心が視覚的な珍事件・珍現象・物体・行動なのに、"
         "写真が『事件と無関係な普段のビル・広場・看板・風景だけ』で出来事や対象物の要素が何も写っていない場合のみ。\n"
-        "  （例：150万個の風船を一斉放出した事件の記事なのに、普段のビルの外観写真だけ）\n"
         "- 発案者・当事者の肖像写真、当時の歴史資料・記録画、事件や祭りの瞬間、対象となる動植物・乗り物・発明品そのものの写真なら、"
-        "必ず `is_weak_generic_place = false` にしてそのまま維持すること。\n"
-        "  （例：遺産を争う出産レースの記事で発案者の肖像写真、祭りの記事で悪魔が跳ぶ瞬間の写真 → false）\n\n"
+        "必ず `is_weak_generic_place = false` にしてそのまま維持すること。\n\n"
         f"記事名: {cand['effective_title']}\n"
         f"画像ファイル名: {cand.get('image_file_title', '')}\n"
         f"画像説明: {cand.get('image_description', '')}\n"
@@ -830,14 +983,14 @@ def verify_and_enrich_candidate(
         return None
 
     img_info = None
-    img_origin = "なし(AIイラスト予定)"
+    img_origin = "なし(親記事/AIイラスト探索へ)"
     if fetch_image:
-        # 第1段階-A：採用記事本体の実写真
+        # 第1段階-A：採用記事本体のフリー実写真
         img_info = _find_wiki_article_image(effective["lang"], effective["title"], effective["raw_page"])
         if img_info:
             img_origin = f"第1段階:{effective['lang']}記事内"
 
-        # 第1段階-B：日本語版に画像がなければ対応する英語版（または元言語版）Wikipediaの記事内写真
+        # 第1段階-B：日本語版に画像がなければ対応する英語版（または元言語版）Wikipediaの記事内フリー写真
         if not img_info:
             if secondary is None and effective["lang"] == "ja" and effective.get("en_title"):
                 en_art = _fetch_wiki_article("en", effective["en_title"], fetch_extract=False)
@@ -849,7 +1002,7 @@ def verify_and_enrich_candidate(
                 if img_info:
                     img_origin = f"第1段階:{secondary['lang']}記事内"
 
-        # 第2段階：Wikipediaに画像がなければCommons/Openverseから関連実画像を最大3枚収集し、視覚チェックで一致した1枚だけ採用
+        # 第2段階：Wikipediaにフリー画像がなければCommons/Openverseから関連実画像を最大3枚収集し、視覚チェックで一致した1枚だけ採用
         if not img_info:
             q = []
             if effective["lang"] == "en":
@@ -1068,7 +1221,11 @@ def select_main_and_mini_and_tomorrow(
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
-    # 案B：本編確定3題のうちWikipedia本体の実写真を持つ記事に対し、弱い場所写真のみ権利クリアな別実写真を再探索
+    # 選択肢1-A：派生記事（例：キャベツ畑暴動）に対し、親記事の概要＋実画像を自動補足
+    for i in range(len(verified_main)):
+        verified_main[i] = _enrich_parent_context_if_needed(verified_main[i])
+
+    # 案B：Wikipedia本体の実写真を持つ記事に対し、弱い場所写真のみ権利クリアな別実写真を再探索
     for i in range(len(verified_main)):
         if verified_main[i].get("image_source_kind") == "wiki":
             verified_main[i] = _maybe_upgrade_weak_wiki_image(verified_main[i])
@@ -1085,11 +1242,19 @@ def select_main_and_mini_and_tomorrow(
     for i, v in enumerate(verified_main, 1):
         img_tag = f"{v['image_source_kind']} / 比率={v['image_aspect']}" if v["image_url"] else "AIイラスト予定"
         ja_tag = " [日本語版なし]" if v.get("is_foreign_only") else ""
-        print(f"[INFO] 確定0{i} ({v['selection_slot']}): [{v['effective_lang']}] {v['effective_title']}{ja_tag} | {v['category']} | {img_tag}", flush=True)
+        parent_tag = f" [親補足:{v['parent_context_title']}]" if v.get("parent_context_title") else ""
+        print(f"[INFO] 確定0{i} ({v['selection_slot']}): [{v['effective_lang']}] {v['effective_title']}{ja_tag}{parent_tag} | {v['category']} | {img_tag}", flush=True)
 
-    # Step C: ちょこっと雑学（110〜150字の解説材料を確保するため160字以上）
+    # Step C: ちょこっと雑学（単なる作品あらすじを除外し、明確なオチ・意外性がある候補から選定）
     mini_candidate = None
-    mini_pool = [c for c in pool if c["candidate_id"] not in tried_ids]
+    mini_pool = [
+        c for c in pool
+        if c["candidate_id"] not in tried_ids
+        and not c.get("is_plain_fiction_synopsis", False)
+        and c.get("has_clear_trivia_hook", True)
+    ]
+    if not mini_pool:
+        mini_pool = [c for c in pool if c["candidate_id"] not in tried_ids and not c.get("is_plain_fiction_synopsis", False)]
     mini_pool.sort(key=lambda x: (x.get("depth_10", 5.0), -(x.get("surprise_10", 5.0) + x.get("fun_10", 5.0))))
     for c in mini_pool:
         res = _try_pick(c, "ちょこっと雑学", min_extract_len=160, fetch_image=True)
@@ -1101,7 +1266,10 @@ def select_main_and_mini_and_tomorrow(
     # Step D: 明日予約3件（外国語版限定を最低1題優先して事前検証）
     tomorrow_reserved: list[dict] = []
     tm_cats: set[str] = set()
-    remaining_for_tm = [c for c in pool if c["candidate_id"] not in tried_ids]
+    remaining_for_tm = [
+        c for c in pool
+        if c["candidate_id"] not in tried_ids and not c.get("is_plain_fiction_synopsis", False)
+    ]
     foreign_tm = [c for c in remaining_for_tm if c.get("is_foreign_only")]
     ordered_tm = foreign_tm[:2] + [c for c in remaining_for_tm if c not in foreign_tm[:2]]
 
