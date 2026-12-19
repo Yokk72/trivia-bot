@@ -1,5 +1,6 @@
 import datetime
 import html as html_lib
+import re
 from jinja2 import Template
 from playwright.sync_api import sync_playwright
 
@@ -21,9 +22,41 @@ def apply_highlights(text: str, phrases: list[str]) -> str:
     return escaped
 
 
-def _format_source_lines(cand: dict) -> tuple[str, str]:
+def _sanitize_svg(raw_svg: str, vb_w: int, vb_h: int) -> str:
+    """AI生成SVGから安全な <svg>...</svg> 部分のみ抽出し、サイズ属性を正規化"""
+    if not raw_svg:
+        return ""
+    m = re.search(r"<svg\b[^>]*>.*?</svg>", raw_svg, flags=re.IGNORECASE | re.DOTALL)
+    if not m:
+        return ""
+    svg = m.group(0)
+    # 危険なタグ・イベント・文字化けしやすい<text>を除去
+    svg = re.sub(r"<script\b[^>]*>.*?</script>", "", svg, flags=re.IGNORECASE | re.DOTALL)
+    svg = re.sub(r"<foreignObject\b[^>]*>.*?</foreignObject>", "", svg, flags=re.IGNORECASE | re.DOTALL)
+    svg = re.sub(r"<text\b[^>]*>.*?</text>", "", svg, flags=re.IGNORECASE | re.DOTALL)
+    svg = re.sub(r"\son\w+\s*=\s*['\"][^'\"]*['\"]", "", svg, flags=re.IGNORECASE)
+    svg = re.sub(r"javascript:", "", svg, flags=re.IGNORECASE)
+
+    # ルート<svg>のwidth/heightを外し、viewBoxを確実に保証
+    def _clean_root(match):
+        tag = match.group(0)
+        tag = re.sub(r"\s+(width|height)\s*=\s*['\"][^'\"]*['\"]", "", tag, flags=re.IGNORECASE)
+        if "viewbox=" not in tag.lower():
+            tag = tag[:-1] + f' viewBox="0 0 {vb_w} {vb_h}">'
+        if "preserveaspectratio=" not in tag.lower():
+            tag = tag[:-1] + ' preserveAspectRatio="xMidYMid meet">'
+        return tag
+
+    svg = re.sub(r"<svg\b[^>]*>", _clean_root, svg, count=1, flags=re.IGNORECASE)
+    return svg
+
+
+def _format_source_lines(cand: dict, used_svg: bool = False) -> tuple[str, str]:
     lang_label = LANG_LABELS.get(cand["effective_lang"], f"{cand['effective_lang']}語版")
     wiki_line = f"Wikipedia（{lang_label}）「{cand['effective_title']}」"
+
+    if used_svg:
+        return wiki_line, "挿絵: AI作成イラスト"
 
     parts = []
     artist = (cand.get("image_artist") or "").strip()
@@ -55,16 +88,24 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
         for p in art.detail_paragraphs:
             blocks.append({"type": "paragraph", "html": apply_highlights(p.text, p.highlighted_phrases)})
 
-        source_wiki, source_image = _format_source_lines(cand)
+        want_svg = (not cand.get("image_url")) or (not art.image_matches_article)
+        svg_html = _sanitize_svg(art.svg_illustration, 400, 280) if want_svg else ""
+        used_svg = bool(svg_html)
+        caption = (art.caption or "").strip()
+        if used_svg and "挿絵" not in caption:
+            caption = f"{caption}（挿絵）"
+
+        source_wiki, source_image = _format_source_lines(cand, used_svg=used_svg)
         rendered_articles.append({
             "category": art.category,
             "title": art.title,
             "keyfact_col1": art.keyfact_col1,
             "keyfact_col2": art.keyfact_col2,
-            "image_url": cand["image_url"],
+            "image_url": "" if used_svg else cand.get("image_url", ""),
+            "svg_html": svg_html,
             "url": cand["effective_url"],
             "qid": cand.get("qid", ""),
-            "caption": art.caption,
+            "caption": caption,
             "body_blocks": blocks,
             "source_wiki": source_wiki,
             "source_image": source_image,
@@ -72,11 +113,23 @@ def build_render_data(bundle, main_candidates: list[dict], mini_candidate: dict 
 
     mini_data = None
     if mini_candidate and getattr(bundle, "mini_trivia", None):
-        mw, mi = _format_source_lines(mini_candidate)
+        m = bundle.mini_trivia
+        mini_want_svg = (not mini_candidate.get("image_url")) or (not m.image_matches_article)
+        mini_svg_html = _sanitize_svg(m.svg_illustration, 260, 185) if mini_want_svg else ""
+        mini_used_svg = bool(mini_svg_html)
+
+        raw_cap = (m.image_caption or "").strip().strip("()（）")
+        if mini_used_svg and raw_cap and "挿絵" not in raw_cap:
+            raw_cap = f"{raw_cap}・挿絵"
+        formatted_cap = f"（{raw_cap}）" if raw_cap else ""
+
+        mw, mi = _format_source_lines(mini_candidate, used_svg=mini_used_svg)
         mini_data = {
-            "title": bundle.mini_trivia.title,
-            "text": bundle.mini_trivia.text,
-            "image_url": mini_candidate.get("image_url", ""),
+            "title": m.title,
+            "text": m.text,
+            "image_url": "" if mini_used_svg else mini_candidate.get("image_url", ""),
+            "svg_html": mini_svg_html,
+            "image_caption": formatted_cap,
             "url": mini_candidate.get("effective_url", ""),
             "qid": mini_candidate.get("qid", ""),
             "source_wiki": mw,
@@ -137,7 +190,7 @@ def render_png_from_data(render_data: dict, out_path: str):
             }
 
             function fitCaptionsKeepFontSize() {
-                // 文字サイズ(15.5px)は維持したまま、1〜2文字だけはみ出す場合のみ字間をわずかに詰めて1行化
+                // 文字サイズ(15.5px)を維持したまま、1〜2文字だけはみ出す場合のみ字間をわずかに詰めて1行化
                 document.querySelectorAll('.caption').forEach(el => {
                     el.style.whiteSpace = 'nowrap';
                     el.style.letterSpacing = '0em';
@@ -151,7 +204,6 @@ def render_png_from_data(render_data: dict, out_path: str):
                         }
                     }
                     if (!fitted) {
-                        // どうしても収まらない極端な例外のみ折り返して文字切れを防ぐ
                         el.style.letterSpacing = '0em';
                         el.style.whiteSpace = 'normal';
                     }
@@ -159,10 +211,11 @@ def render_png_from_data(render_data: dict, out_path: str):
             }
 
             function optimizeTopRow() {
-                topImg.style.height = 'auto';
-                topImg.classList.remove('auto-crop');
+                if (topImg) {
+                    topImg.style.height = 'auto';
+                    topImg.classList.remove('auto-crop');
+                }
 
-                // 案B：左幅 42%〜60% を探索（align-items:stretch下でも自然高さを正しく計測）
                 let bestPct = 52, bestDiff = Infinity;
                 for (let pct = 42; pct <= 60; pct += 2) {
                     root.style.setProperty('--top-left-pct', pct + '%');
@@ -178,19 +231,20 @@ def render_png_from_data(render_data: dict, out_path: str):
                 root.style.setProperty('--top-left-pct', bestPct + '%');
                 fitTitles();
 
-                // 縦長写真などで左コンテンツが右側本文より45px以上飛び出す場合のみ自然トリミング
-                const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + topFig.getBoundingClientRect().height;
-                const rightH = topRight.getBoundingClientRect().height;
-                if (naturalLeftH - rightH > 45) {
-                    root.style.setProperty('--top-left-pct', '50%');
-                    fitTitles();
-                    const targetH = Math.max(
-                        280,
-                        Math.round(topRight.getBoundingClientRect().height - topHeader.getBoundingClientRect().height - topCap.getBoundingClientRect().height - 16)
-                    );
-                    topImg.style.height = targetH + 'px';
-                    topImg.classList.add('auto-crop');
-                    bestPct = 50;
+                if (topImg) {
+                    const naturalLeftH = topHeader.getBoundingClientRect().height + 10 + topFig.getBoundingClientRect().height;
+                    const rightH = topRight.getBoundingClientRect().height;
+                    if (naturalLeftH - rightH > 45) {
+                        root.style.setProperty('--top-left-pct', '50%');
+                        fitTitles();
+                        const targetH = Math.max(
+                            280,
+                            Math.round(topRight.getBoundingClientRect().height - topHeader.getBoundingClientRect().height - topCap.getBoundingClientRect().height - 16)
+                        );
+                        topImg.style.height = targetH + 'px';
+                        topImg.classList.add('auto-crop');
+                        bestPct = 50;
+                    }
                 }
                 return bestPct;
             }
@@ -201,13 +255,19 @@ def render_png_from_data(render_data: dict, out_path: str):
                     article.classList.remove('mode-c');
                     article.classList.add('mode-a');
                     const img = article.querySelector('.fig-left img');
-                    img.style.height = 'auto';
-                    img.classList.remove('auto-crop');
-                    const aspect = (img && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 1.33;
                     let figPct = 44;
-                    if (aspect < 0.85) { figPct = 38; img.style.height = '260px'; img.classList.add('auto-crop'); }
-                    else if (aspect < 1.1) figPct = 41;
-                    else if (aspect > 1.7) { figPct = 47; img.style.height = '210px'; img.classList.add('auto-crop'); }
+
+                    if (img) {
+                        img.style.height = 'auto';
+                        img.classList.remove('auto-crop');
+                        const aspect = img.naturalHeight ? (img.naturalWidth / img.naturalHeight) : 1.33;
+                        if (aspect < 0.85) { figPct = 38; img.style.height = '260px'; img.classList.add('auto-crop'); }
+                        else if (aspect < 1.1) figPct = 41;
+                        else if (aspect > 1.7) { figPct = 47; img.style.height = '210px'; img.classList.add('auto-crop'); }
+                    } else {
+                        // SVG挿絵（400x280）は横長バランスに合わせて45%幅
+                        figPct = 45;
+                    }
                     article.style.setProperty('--fig-w', figPct + '%');
 
                     const style = window.getComputedStyle(article);
