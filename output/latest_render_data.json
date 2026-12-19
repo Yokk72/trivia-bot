@@ -3,120 +3,108 @@
   "tomorrow_str": "2026.12.21（月）",
   "articles": [
     {
-      "category": "遊び・スポーツ",
-      "title": "車移動や薬物投与の五輪競走",
-      "keyfact_col1": "完走わずか十四名",
-      "keyfact_col2": "走行距離四十粁",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Marathon_Hicks1904.jpg/1280px-Marathon_Hicks1904.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "url": "https://en.wikipedia.org/wiki/Athletics_at_the_1904_Summer_Olympics_%E2%80%93_Men%27s_marathon",
-      "qid": "Q499079",
-      "caption": "支えられながら歩く優勝者ヒックス",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "一九〇四年八月三十日、米国<span class=\"hl\">セントルイス五輪</span>の男子マラソンが約四十キロの距離で行われた。大会運営の不手際から給水は極めて乏しく、選手たちは一日のうちで最も暑い時間帯に砂埃が舞う田舎道を走らされた。"
-        },
-        {
-          "type": "paragraph",
-          "html": "出場した七カ国三十二名のうち、完走を果たせたのはわずか十四名にとどまった。最初にゴールへ現れて勝者として迎えられたフレデリック・ロルツは、レース途中で車に乗って移動していたことが発覚し、後に<span class=\"hl\">失格処分</span>となった。"
-        },
-        {
-          "type": "subhead",
-          "text": "昼寝や幻覚の珍事続出"
-        },
-        {
-          "type": "paragraph",
-          "html": "繰り上がりで優勝したトーマス・ヒックスも極限状態に陥っていた。走行中に指導者からブランデーや生卵に加え、有毒な<span class=\"hl\">ストリキニーネ</span>を投与された副作用により、幻覚症状を引き起こして卒倒寸前でゴールした。"
-        },
-        {
-          "type": "paragraph",
-          "html": "さらに四位となったアンダリン・カバハルは、レース途中で腐ったリンゴを口にした後に<span class=\"hl\">昼寝</span>を取るなど、不手際と混乱の中で珍事が相次いだ。過酷な環境とずさんな管理が生んだ伝説的な大荒れのレースである。"
-        }
-      ],
-      "source_wiki": "Wikipedia（英語版）「Athletics at the 1904 Summer Olympics – Men's marathon」",
-      "source_image": "画像:Wikimedia Commons / Public domain"
-    },
-    {
       "category": "奇妙な事物・珍現象",
-      "title": "異常な食欲で生きた動物も呑む男",
-      "keyfact_col1": "一食で十五人分平らぐ",
-      "keyfact_col2": "体重同じ雄牛の四分一",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/M%C3%A9moire_sur_la_polyphagie_I.jpg/1280px-M%C3%A9moire_sur_la_polyphagie_I.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%A9%E3%83%BC%E3%83%AB_(%E8%8A%B8%E4%BA%BA)",
-      "qid": "Q456200",
-      "caption": "ペルシー男爵の大食症に関する医学記録",
+      "title": "謎の超大爆発と倒木地帯",
+      "keyfact_col1": "五メガトンの破壊力",
+      "keyfact_col2": "夜空を焦がす光",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/1280px-Tunguska_Ereignis-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%84%E3%83%B3%E3%82%B0%E3%83%BC%E3%82%B9%E3%82%AB%E5%A4%A7%E7%88%86%E7%99%BA",
+      "qid": "Q125953",
+      "caption": "1908年ツングースカの倒木地帯",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "十八世紀末のフランスに、<span class=\"hl\">底知れぬ飢え</span>を抱え続けたタラールという芸人がいた。十代で雄牛の四分の一を一日で平らげるほどの食欲を示し、貧困の両親に家を追われた彼は、大道芸人となって生きた動物や大量の石、コルクを丸呑みして喝采を浴びた。"
+          "html": "<span class=\"hl\">ツングースカ大爆発</span>は、一九〇八年六月三十日の朝にロシア帝国領中央シベリアの上空で<span class=\"hl\">隕石によって起こった爆発</span>である。直径五十から六十メートルの隕石が大気中で爆発して強烈な空振が発生し、爆心地から半径約三十から五十キロメートルの森林が炎上した。約二千百平方キロメートルの範囲の樹木がなぎ倒され、遠く離れた場所の窓ガラスも割れるなど、凄まじい規模の衝撃が記録されている。"
         },
         {
           "type": "paragraph",
-          "html": "フランス革命軍に入隊後も四倍の軍用配給で満足できず、側溝や掃き溜めの残飯をあさった。医学実験では一食で<span class=\"hl\">十五人分</span>の料理を平らげ、猫や蛇、子犬を生きたまま食し、ウナギを一匹噛まずに呑み込んでみせたが、体重は常に低体重のままだった。"
+          "html": "爆発によって生じたキノコ雲は数百キロメートル離れた場所からも目撃され、イルクーツクでは地震が観測された。物質が気化して巨大な夜光雲を形成したため、アジアからヨーロッパにかけての広い範囲で数夜にわたって夜空が明るく輝いた。ロンドンでは真夜中に人工灯火なしに新聞を読めるほどであったと伝えられており、地球表面にはほとんど存在しない元素のイリジウムが爆発地点から検出されている。"
         },
         {
           "type": "subhead",
-          "text": "軍の密書運びから病院脱走へ"
+          "text": "現地調査の歩み"
         },
         {
           "type": "paragraph",
-          "html": "アレクサンドル・ド・ボアルネ将軍は彼の特異な胃袋に目をつけ、胃の中に<span class=\"hl\">機密文書</span>を納めて敵陣を突破させる伝令係として採用した。しかし最初の任務でプロイセン軍に捕らえられ、手酷い暴行と模擬処刑を受けた末に解放されることとなった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "懲りた彼は食欲を抑えるあらゆる医学処置を試みたが全て失敗した。院内を脱走して肉屋の内臓や<span class=\"hl\">遺体安置所の死体</span>を漁り、一歳児の捕食疑惑まで浮上して追放された。最後は重度の結核と長引く下痢を患い、若くして息を引き取った。"
+          "html": "第一次世界大戦やロシア革命の混乱があり、<span class=\"hl\">初の現地調査</span>は爆発から十三年後の一九二一年に行われた。鉱物学者レオニード・クーリックを中心とする調査団がツングースらから聞き取りを行い、落下する火球の目撃や二十数回に及ぶ衝撃音を確認している。その後も数度の探検が行われ、大規模な<span class=\"hl\">倒木地帯の中心</span>が発見されたものの、鉄隕石が落ちた直接的な証拠は長らく見つからなかった。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「タラール (芸人)」",
-      "source_image": "画像:Baron Percy / Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（日本語版）「ツングースカ大爆発」",
+      "source_image": "画像:Leonid Kulik, the expedition to the Tunguska event / Wikimedia Commons / Public domain"
     },
     {
-      "category": "植物・菌類",
-      "title": "砂漠に孤立した最後の生き残り樹",
-      "keyfact_col1": "二百粁以上も隔離",
-      "keyfact_col2": "地下三十六米へ延びる",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Arbre-du-tenere-1961.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%86%E3%83%8D%E3%83%AC%E3%81%AE%E6%9C%A8",
-      "qid": "Q630678",
-      "caption": "一九六一年に撮影された生前のテネレの木",
+      "category": "発明・技術",
+      "title": "驚異の伝書鳩カメラ",
+      "keyfact_col1": "小型カメラの搭載",
+      "keyfact_col2": "航空ショーでの発表",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Bundesarchiv_Bild_183-R01996%2C_Brieftaube_mit_Fotokamera_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E9%B3%A9%E3%82%AB%E3%83%A1%E3%83%A9",
+      "qid": "Q58726",
+      "caption": "1907年ドイツの鳩カメラ",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "西アフリカのニジェール中央部に広がる<span class=\"hl\">テネレ砂漠</span>に、かつて一本のアカシアの巨木が立っていた。「地球上で最も孤立した場所に立っていた木」として知られ、最も近い別の木から二百キロ以上も離れた不毛の大地に孤独に生育していた。"
+          "html": "<span class=\"hl\">鳩カメラ</span>は、ドイツ人の<span class=\"hl\">ユリウス・ノイブロンナー</span>が千九0七年に発明した写真の空中撮影技術である。彼は薬剤師であり医薬品の配達にも鳩を使っていたが、伝書鳩にアルミの前部ハーネスを着せてタイマー機能付きの軽い<span class=\"hl\">ミニチュアカメラ</span>を取り付けるという斬新なアイデアを思いついた。ドイツではじめ特許が認められなかったが、鳩を使って撮った写真の本物が確認され、あらためて特許として認められた。"
         },
         {
           "type": "paragraph",
-          "html": "このテネレの木は、かつて緑豊かだった一帯が砂漠化する前の最後の生き残りとされ、樹齢は約三百年と推定されていた。一九三〇年代後半に井戸を掘った際、その根は深さ三十三メートルから三十六メートル下の<span class=\"hl\">地下水面</span>にまで達していることが判明した。"
+          "html": "ノイブロンナーは自分のやり方を本にしてドレスデン国際写真連盟で発表したほか、航空ショーでは写真をポストカードにして販売した。かつては空中査察に利用するなど<span class=\"hl\">軍事利用</span>の可能性があると考えられており、第一次世界大戦の戦場でのテストでは見込のありそうな結果が出た。しかし移動式の鳩小屋をどうするかという難問にぶつかり、<span class=\"hl\">航空技術</span>の急速な発達とともに軍事方面からの関心は薄れていった。"
         },
         {
           "type": "subhead",
-          "text": "旅人の指標を襲った飲酒運転"
+          "text": "現代への継承"
         },
         {
           "type": "paragraph",
-          "html": "広大な砂漠を行き交う遊牧民やキャラバンにとって、この木は塩を運ぶ<span class=\"hl\">重要な道標</span>であり、神秘的な存在として薪にされることもなく大切に保護されていた。しかし一九七三年、酒に酔ったリビア人の運転する<span class=\"hl\">トラックに激突され</span>、あっけなくなぎ倒されてしまった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "なぎ倒された残骸は国立博物館へと移送されて展示され、跡地には金属製の記念碑が建てられた。現在でも現地の地図上には「失われた木」と記され、その存在を今に伝えている。"
+          "html": "鳩カメラのアイデアは一九三〇年代にスイスの時計職人の手によって短い間復活し、第二次世界大戦では大量の軍鳩が展開された。アメリカ中央情報局も偵察用の鳩カメラを開発したが詳細は機密指定されている。現在では小型カメラを動物に取り付ける<span class=\"hl\">クリッターカム</span>として、研究者やアーティストたちに広く利用されるようになっており、かつてのユニークな発想が形を変えて現代に受け継がれている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「テネレの木」",
-      "source_image": "画像:Michel Mazeau / Wikimedia Commons / CC BY-SA 2.0"
+      "source_wiki": "Wikipedia（日本語版）「鳩カメラ」",
+      "source_image": "画像:Bundesarchiv_Bild_183-R01996,_Brieftaube_mit_Fotokamera.jpg: o.Ang. derivative w / Wikimedia Commons / CC BY-SA 3.0 de"
+    },
+    {
+      "category": "文化・風習",
+      "title": "動物を断罪する裁判",
+      "keyfact_col1": "合計百四十二件",
+      "keyfact_col2": "中世ヨーロッパの法理",
+      "image_url": "https://live.staticflickr.com/4306/36236924455_05dcbe0958_b.jpg",
+      "url": "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%89%A9%E8%A3%81%E5%88%A4",
+      "qid": "Q1411630",
+      "caption": "中世の法廷と動物訴訟（参考）",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "<span class=\"hl\">動物裁判</span>とは、中世ヨーロッパなどにおいて行われた、人間に危害を加えるなどした動物の<span class=\"hl\">法的責任を問う</span>ために行われた裁判手続を指す。西洋における史料上で確認できる動物裁判は、<span class=\"hl\">有罪となったもの</span>だけでも合計百四十二件記録されている。この裁判は十二世紀から十八世紀の時代に見られ、特に活発だったのは十五世紀から十七世紀の間であり、その三世紀における裁判は百二十二件を数えている。"
+        },
+        {
+          "type": "paragraph",
+          "html": "キリスト教世界において、罪を犯した物は人間でも動物でも植物でも裁かれなければならないという文化の土壌が存在したため、このような裁判が行われた。裁判の流れとしては、<span class=\"hl\">原告側弁護人</span>が被害の見積りや被告の身体的特徴を調べた請願書を提出し、司教代理判事が大声で出廷を命じる形式がとられていた。しかし被告側が現れないことも多く、独特の弁護が行われることもあった。"
+        },
+        {
+          "type": "subhead",
+          "text": "実際の処分事例"
+        },
+        {
+          "type": "paragraph",
+          "html": "千百二十年に行われた裁判では、ブドウ畑のケムシに対して<span class=\"hl\">破門判決</span>が下されている。また、千三百二十年に農業被害を出す害虫へ別の場所への移動が命じられ、応じずに殺処分された事例もある。さらに千三百八十六年には、赤ちゃんを蹴り殺したブタに対して<span class=\"hl\">絞首刑</span>が言い渡されるなど、現代では考えられない厳格な法的手続きが動物に対しても真剣に適用されていたのである。"
+        }
+      ],
+      "source_wiki": "Wikipedia（日本語版）「動物裁判」",
+      "source_image": "参考画像:failing_angel / Flickr via Openverse / CC BY-NC-SA 2.0"
     }
   ],
   "mini_trivia": {
-    "title": "欲張ると全部こぼれる杯",
-    "text": "古代ギリシア発祥のピタゴラスのカップは、一定以上注ぐとサイフォンの原理で底から中身が全て流れ出る。この構造は現代の洋式便器にも応用されている。",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Coppa_di_Pitagora_01.jpg/1280px-Coppa_di_Pitagora_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "url": "https://ja.wikipedia.org/wiki/%E3%83%94%E3%82%BF%E3%82%B4%E3%83%A9%E3%82%B9%E3%81%AE%E3%82%AB%E3%83%83%E3%83%97",
-    "qid": "Q1258900",
-    "source_wiki": "Wikipedia（日本語版）「ピタゴラスのカップ」",
-    "source_image": "画像:AlessioMela / Wikimedia Commons / CC BY-SA 4.0"
+    "title": "文庫カバーのピカソ",
+    "text": "白水Uブックスの発刊当初のカバーには、パブロ・ピカソのデッサン『FAUNSKOPF』が使われていた。",
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Lit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "url": "https://ja.wikipedia.org/wiki/%E7%99%BD%E6%B0%B4U%E3%83%96%E3%83%83%E3%82%AF%E3%82%B9",
+    "qid": "Q11579900",
+    "source_wiki": "Wikipedia（日本語版）「白水Uブックス」",
+    "source_image": "画像:Kzhr / Wikimedia Commons / CC BY-SA 3.0"
   },
   "tomorrow_preview": [
-    "ウサギを産んだと偽った女性",
-    "突然踊り狂う謎の伝染現象",
-    "中世欧州で行われた動物の裁判"
+    "骨のレコードの秘密",
+    "世界一長旅をする鳥",
+    "イランの無人攻撃機"
   ]
 }
