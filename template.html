@@ -20,7 +20,7 @@
       --page-width: 1480px;
       --top-left-pct: 50%;
       --body-size: 22.5px;
-      --body-lh: 1.70;
+      --body-lh: 1.68;
       --sources-size: 15.5px;
       --preview-font-size: 36px;
     }
@@ -43,10 +43,10 @@
     .newspaper-page {
       width: var(--page-width);
       background-color: var(--bg-paper);
-      padding: 30px 40px 28px;
+      padding: 28px 38px 26px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .hl {
@@ -79,7 +79,7 @@
       font-family: 'Noto Serif JP', serif;
       font-weight: 700;
       text-align: center;
-      line-height: 1.16;
+      line-height: 1.15;
     }
 
     .header-main-title .line1 {
@@ -96,14 +96,14 @@
 
     /* 記事共通 */
     .article-header {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .article-meta {
       display: flex;
       align-items: baseline;
       gap: 9px;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     .article-num {
@@ -162,7 +162,7 @@
     }
 
     .body-text p + p {
-      margin-top: 9px;
+      margin-top: 8px;
     }
 
     .subhead {
@@ -171,12 +171,11 @@
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
       font-size: 22px;
-      line-height: 1.25;
+      line-height: 1.24;
       padding: 4px 12px;
-      margin: 12px 0 6px 0;
+      margin: 11px 0 6px 0;
     }
 
-    /* 切り抜き禁止：自然な縦横比を保持 */
     .figure-wrap {
       display: flex;
       flex-direction: column;
@@ -188,16 +187,22 @@
       display: block;
     }
 
+    /* 縦長写真・外部画像などで必要な場合のみJSから適用する自然トリミング */
+    .figure-wrap img.auto-crop {
+      object-fit: cover;
+      object-position: center 22%;
+    }
+
     .caption {
       font-size: 16px;
-      line-height: 1.36;
+      line-height: 1.35;
       margin-top: 6px;
       color: var(--text-main);
     }
 
-    /* 上段01：左に「見出し＋写真＋キャプション」、右最上部から「本文＋キーファクト」 */
+    /* 上段01 */
     .top-article {
-      padding-bottom: 18px;
+      padding-bottom: 16px;
       border-bottom: 2px solid var(--border-line);
     }
 
@@ -222,13 +227,13 @@
       margin: 0 0 10px 14px;
     }
 
-    /* 下段02・03（中央縦罫線） */
+    /* 下段02・03 */
     .bottom-articles-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0;
       align-items: stretch;
-      padding-bottom: 18px;
+      padding-bottom: 16px;
       border-bottom: 2px solid var(--border-line);
     }
 
@@ -245,7 +250,7 @@
       font-size: 40px;
     }
 
-    /* 方式A（回り込み：画像幅はJSが画像縦横比に応じて個別調整） */
+    /* 方式A（回り込み） */
     .bottom-article-dynamic.mode-a .fig-left {
       float: left;
       width: var(--fig-w, 44%);
@@ -261,7 +266,7 @@
       display: none;
     }
 
-    /* 方式C（フォールバック：上段横並び） */
+    /* 方式C（フォールバック） */
     .bottom-article-dynamic.mode-c .layout-c-top {
       display: flex;
       align-items: flex-start;
@@ -288,7 +293,7 @@
       clear: both;
     }
 
-    /* 最下段（出典：枠なし左半分以下 ／ 予告：右側最大活用＋3本同幅） */
+    /* 最下段 */
     .page-footer {
       display: flex;
       gap: 22px;
@@ -301,7 +306,7 @@
       background-color: var(--bg-paper);
       padding: 2px 0;
       font-size: var(--sources-size);
-      line-height: 1.40;
+      line-height: 1.38;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
@@ -326,11 +331,11 @@
     .preview-box {
       flex: 1;
       background-color: var(--mat-title);
-      padding: 16px 20px;
+      padding: 15px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 9px;
     }
 
     .preview-header {
