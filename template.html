@@ -18,7 +18,7 @@
 
       /* Auto-Layout 動的制御変数 */
       --page-width: 1480px;
-      --top-left-pct: 50%;
+      --top-left-pct: 52%;
       --body-size: 22.5px;
       --body-lh: 1.68;
       --sources-size: 13.5px;
@@ -188,9 +188,10 @@
       line-height: 1.35;
       margin-top: 6px;
       color: var(--text-main);
+      white-space: nowrap;
     }
 
-    /* 上段01 */
+    /* 上段01（案B：見出し上端固定＋写真ブロック縦中央寄せ） */
     .top-article {
       padding-bottom: 16px;
       border-bottom: 2px solid var(--border-line);
@@ -200,12 +201,17 @@
       display: grid;
       grid-template-columns: var(--top-left-pct) 1fr;
       gap: 24px;
-      align-items: start;
+      align-items: stretch;
     }
 
     .top-left-col {
       display: flex;
       flex-direction: column;
+      height: 100%;
+    }
+
+    .top-fig {
+      margin: auto 0;
     }
 
     .top-right-content {
