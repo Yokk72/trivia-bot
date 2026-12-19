@@ -1,3 +1,4 @@
+import base64
 import os
 import random
 import time
@@ -11,15 +12,26 @@ RETRYABLE_ERRORS = (
     "429", "500", "502", "503", "504",
     "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED"
 )
+CF_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 MIN_ARTICLE_CHARS = 350
+MIN_MINI_CHARS = 90
 MAX_CHAR_DIFF = 90
 MAX_TOP_CAPTION_LEN = 22
 MAX_BOTTOM_CAPTION_LEN = 15
-HEADERS = {"User-Agent": "TriviaMorningBot/6.0 (https://github.com/; contact@example.com)"}
+HEADERS = {"User-Agent": "TriviaMorningBot/7.0 (https://github.com/Yokk72/trivia-bot; bot)"}
+
+ILLUSTRATION_STYLE_SUFFIX = (
+    ", charming flat editorial illustration in a warm pastel vintage picture-book style, "
+    "soft muted cream and sage and terracotta color palette matching an ivory newspaper page, "
+    "clean simple shapes, gentle paper texture, centered composition with generous margins, "
+    "strictly no text, no letters, no numbers, no watermark, no speech bubbles"
+)
 
 
 class ParagraphBlock(BaseModel):
-    text: str = Field(description="だ・である調のプレーンテキスト段落（1段落110〜135文字目安）")
+    text: str = Field(
+        description="だ・である調のプレーンテキスト段落（1段落110〜135文字目安。西暦・年代・数量は半角アラビア数字を基本とする）"
+    )
     highlighted_phrases: list[str] = Field(
         default_factory=list,
         description="黄色マーカー強調する重要語句（原文と完全一致。記事全体で3〜5箇所）"
@@ -46,23 +58,22 @@ class ArticleDraft(BaseModel):
     )
     image_matches_article: bool = Field(
         description=(
-            "添付された実画像がこの記事の主題・登場物・場所と本当に一致していれば true。"
-            "画像が未添付、無関係な写真・単なるロゴ・別物・文脈不明な写真なら必ず false にする"
+            "Wikipedia記事本体の実画像がある場合は原則 true（明らかな出版社ロゴ・無関係画像・別物のみ false）。"
+            "画像未取得の場合のみ false にする"
         )
     )
-    svg_illustration: str = Field(
+    illustration_prompt_en: str = Field(
         default="",
         description=(
-            "image_matches_article が false の場合に必須。記事の象徴的な場面やモノを描くレトロ新聞風フラット／版画調の"
-            "完全な <svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg'>...</svg> コード。"
-            "<text>タグは一切使わず図形(rect/circle/ellipse/path/polygon/line)だけで描く。実画像が true の場合は空文字"
+            "image_matches_article が false の場合に必須。記事の核心となる情景や対象物を具体的に描写する英語プロンプト"
+            "（20〜45語・文字や数字を描かない純粋な視覚描写）。実画像が true の場合は空文字"
         )
     )
     caption: str = Field(
         description=(
             "1行キャプション。記事01は20文字以内、記事02・03は必ず14文字以内。"
             "数字は必ず半角アラビア数字（例:1961年）。本文に出ない人名は入れず体言止め。"
-            "SVG挿絵（image_matches_article=false）の場合は末尾に『（挿絵）』を付ける"
+            "AIイラスト（image_matches_article=false）の場合は末尾に『（イラスト）』を付ける"
         )
     )
 
@@ -70,28 +81,28 @@ class ArticleDraft(BaseModel):
 class MiniTriviaDraft(BaseModel):
     title: str = Field(description="ちょこっと雑学の見出し（7〜13文字）")
     text: str = Field(
-        description="ひとことで『へぇ〜』と終わる短い豆知識（50〜85文字・1〜2文、だ・である調）。資料の事実のみ記述"
+        description=(
+            "読み応えのあるミニ解説（必ず110〜150文字・2〜3文、だ・である調、最低でも95文字以上）。"
+            "1行の別名紹介だけで終わらせず、由来・具体的な仕組みや特徴・意外な事実まで資料に基づいて盛り込むこと。"
+            "西暦・年代・数量は半角アラビア数字を使うこと"
+        )
     )
     image_matches_article: bool = Field(
         description=(
-            "添付された実画像が、書いた豆知識（text）の中心対象そのものを正しく写していれば true。"
-            "例：文章が『ピカソの絵』の話なのに画像がただの出版社の別マーク等なら必ず false にする"
+            "添付された実画像が、書いた豆知識（text）の中心対象と一致していれば true。"
+            "無関係な出版社ロゴや別物、画像なしの場合のみ false にする"
         )
     )
     image_caption: str = Field(
-        description="画像の短い説明（括弧なしで6〜10文字・半角数字・体言止め。SVG挿絵時は例：『中世の裁判の挿絵』）"
+        description="画像の短い説明（括弧なしで6〜10文字・半角数字・体言止め）"
     )
-    svg_illustration: str = Field(
+    illustration_prompt_en: str = Field(
         default="",
         description=(
-            "image_matches_article が false の場合に必須。豆知識の主題を描くレトロ新聞風"
-            "<svg viewBox='0 0 260 185' xmlns='http://www.w3.org/2000/svg'>...</svg> コード（<text>タグ禁止）。trueなら空文字"
+            "image_matches_article が false の場合に必須。豆知識の主題をひと目で伝える英語イラストプロンプト（15〜35語・文字なし）。"
+            "true なら空文字"
         )
     )
-
-
-class SvgOnlyResult(BaseModel):
-    svg_code: str = Field(description="<svg viewBox='...' xmlns='http://www.w3.org/2000/svg'>...</svg> の完全なSVG文字列（<text>禁止）")
 
 
 class TriviaBundle(BaseModel):
@@ -115,29 +126,66 @@ def _article_char_count(art: ArticleDraft) -> int:
     return sum(len(p.text) for p in art.intro_paragraphs) + sum(len(p.text) for p in art.detail_paragraphs)
 
 
-def _is_valid_svg(svg_text: str) -> bool:
-    if not svg_text:
-        return False
-    low = svg_text.lower()
-    return "<svg" in low and "</svg>" in low and len(svg_text.strip()) >= 80
-
-
 def _download_image_part(url: str) -> types.Part | None:
     if not url:
         return None
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=8)
-        if r.status_code == 200 and len(r.content) < 4_000_000:
-            mime = r.headers.get("Content-Type", "image/jpeg").split(";")[0].strip()
-            if mime.startswith("image/"):
-                return types.Part.from_bytes(data=r.content, mime_type=mime)
-    except Exception:
-        pass
+    for attempt in range(1, 3):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=10)
+            if r.status_code == 200 and len(r.content) < 4_000_000:
+                mime = r.headers.get("Content-Type", "image/jpeg").split(";")[0].strip()
+                if mime.startswith("image/"):
+                    time.sleep(0.3)
+                    return types.Part.from_bytes(data=r.content, mime_type=mime)
+            print(f"[WARN] 画像プレビューDL失敗 (HTTP {r.status_code} / 試行{attempt}): {url[:80]}", flush=True)
+        except Exception as e:
+            print(f"[WARN] 画像プレビューDL例外 (試行{attempt}): {e}", flush=True)
+        if attempt == 1:
+            time.sleep(1.5)
     return None
 
 
+def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> str:
+    """Cloudflare Workers AI (FLUX.1 [schnell]) 無料枠でフラット風イラストを生成し Data URI で返す"""
+    account_id = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
+    api_token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
+    if not account_id or not api_token:
+        print("[WARN] CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN が未設定のためAIイラスト生成をスキップします", flush=True)
+        return ""
+
+    base_prompt = (prompt_en or "").strip() or f"A simple visual scene representing {fallback_subject}"
+    full_prompt = (base_prompt + ILLUSTRATION_STYLE_SUFFIX)[:1900]
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_FLUX_MODEL}"
+    headers = {"Authorization": f"Bearer {api_token}", "Content-Type": "application/json"}
+
+    for attempt in range(1, 3):
+        try:
+            resp = requests.post(
+                url,
+                headers=headers,
+                json={"prompt": full_prompt, "steps": 4},
+                timeout=45,
+            )
+            if resp.status_code == 200:
+                ctype = resp.headers.get("Content-Type", "").lower()
+                if "application/json" in ctype:
+                    payload = resp.json()
+                    b64_img = (payload.get("result") or {}).get("image", "")
+                    if b64_img:
+                        return f"data:image/jpeg;base64,{b64_img}"
+                elif ctype.startswith("image/"):
+                    b64_img = base64.b64encode(resp.content).decode("ascii")
+                    mime = ctype.split(";")[0].strip()
+                    return f"data:{mime};base64,{b64_img}"
+            print(f"[WARN] Cloudflareイラスト生成失敗 (HTTP {resp.status_code} / 試行{attempt}): {resp.text[:200]}", flush=True)
+        except Exception as e:
+            print(f"[WARN] Cloudflareイラスト生成例外 (試行{attempt}): {e}", flush=True)
+        if attempt == 1:
+            time.sleep(3.0)
+    return ""
+
+
 def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, timeout_ms: int = 45_000):
-    """45秒タイムアウト＋504時は即フォールバックし、長時間ハングを防止"""
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
 
@@ -160,7 +208,6 @@ def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, time
                 err_str = str(e)
                 print(f"[WARN] 原稿生成失敗 ({model_name} / 試行{attempt}): {e}", flush=True)
                 last_err = e
-                # 504タイムアウト時は同モデルで粘らず即座に高速な次モデルへ切替
                 if "504" in err_str or "DEADLINE_EXCEEDED" in err_str:
                     break
                 if any(code in err_str for code in RETRYABLE_ERRORS) and attempt == 1:
@@ -170,25 +217,6 @@ def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, time
                     continue
                 break
     raise RuntimeError(f"原稿生成に失敗しました: {last_err}")
-
-
-def _generate_fallback_svg(title: str, summary: str, vb_w: int, vb_h: int) -> str:
-    """SVG生成が漏れた場合のみ呼ぶ軽量フォールバック"""
-    prompt = (
-        f"レトロな日本の新聞1面（クリーム紙 #F6F0E3・墨色 #302D27）に載せる挿絵SVGを1点描いてください。\n"
-        f"題材: {title}\n概要: {summary[:220]}\n"
-        f"条件:\n"
-        f"- ルートは <svg viewBox='0 0 {vb_w} {vb_h}' xmlns='http://www.w3.org/2000/svg'> で始めること。\n"
-        f"- 背景矩形(#EFE6D2)の上に、墨色(#302D27)・セピア(#6B6150 / #B9AB8C)・差し色(#B86B43 / #5C7366)で情景や象徴物を分かりやすく構成すること。\n"
-        f"- 文字化け防止のため <text> タグは一切使用禁止。\n"
-    )
-    try:
-        res = _call_gemini_with_fallback(prompt, SvgOnlyResult, temperature=0.5, timeout_ms=30_000)
-        if _is_valid_svg(res.svg_code):
-            return res.svg_code
-    except Exception as e:
-        print(f"[WARN] フォールバックSVG生成失敗: {e}", flush=True)
-    return ""
 
 
 def generate_bundle_with_gemini(
@@ -202,39 +230,47 @@ def generate_bundle_with_gemini(
     }
 
     prompt_header = (
-        "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の編集長兼イラストディレクターです。\n"
-        "提供するWikipedia本文資料と、実際に添付する画像をもとに、正確で読み応えのある新聞原稿を作成してください。\n\n"
+        "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の編集長兼アートディレクターです。\n"
+        "提供するWikipedia本文資料と、添付する実画像をもとに、正確で読み応えのある新聞原稿を作成してください。\n\n"
         "【厳守ルール】\n"
         "1. **【事実厳守・創作禁止】** 提供されたWikipedia本文資料に記載のない事実・年号・心情推測は一切書かないこと。\n"
         "2. **【面白い仮説・異説は歓迎】** 本文資料に「〜とも言われている」「〜という説がある」「〜と伝わる」といった面白い仮説や伝承が書かれている場合は、確実性を明示したうえで積極的に取り入れてよい。\n"
-        "3. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
-        "4. **【文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
+        "3. **【数字表記（誤記防止）】** 本文中の西暦・年代・数量（例：`1940年代`、`1960年代`、`900キロ`、`15人`）は**必ず半角アラビア数字**を使うこと（×一四年代・二〇〇九年）。縦書きキーファクト（`keyfact_col1/col2`）のみ漢数字を原則とする。\n"
+        "4. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
+        "5. **【本編の文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
         "   - `intro_paragraphs`: 2段落合計で220〜250文字（1段落110〜130文字）\n"
         "   - `detail_paragraphs`: 1〜2段落合計で190〜220文字\n"
-        "5. **【ちょこっと雑学】** `mini_trivia` は長い物語にせず、ひとことで「へぇ〜」と終わる**50〜85文字（1〜2文）**にまとめること。\n"
-        "6. **【画像の厳格な一致判定＆新聞風SVG挿絵（超重要）】**\n"
-        "   - 本編01〜03およびちょこっと雑学それぞれについて、添付画像が「記事や豆知識の主題そのもの」を正しく表しているか厳格にチェックすること。\n"
-        "   - **無関係な写真・単なる出版社ロゴ・別作品・意味の分からない写真・画像未添付**の場合は、ためらわず `image_matches_article = false` にすること。\n"
-        "   - `image_matches_article = false` にした項目では、必ず **`svg_illustration`** に新聞紙面（`#F6F0E3`）に馴染む**レトロな版画／フラット調のSVGイラスト**を描くこと。\n"
-        "   - SVG描画ルール：背景 `#EFE6D2`、線・陰影 `#302D27` / `#5C5346` / `#B9AB8C`、落ち着いた差し色（`#B86B43` や `#5C7366` 等）を使い、対象物や場面がひと目で伝わる10〜25個程度の図形パスで構成する。**`<text>`タグは文字化けするため絶対に使わないこと。**\n"
-        "7. **【1行キャプション厳守】**\n"
+        "6. **【ちょこっと雑学の文字数（超重要）】** `mini_trivia.text` は必ず**110〜150文字（2〜3文・最低でも95文字以上）**で書くこと。\n"
+        "   - 1文だけの別名紹介や定義で終わらせず、由来・具体的な仕組みや特徴・意外な背景まで資料に基づいてしっかりまとめること。\n"
+        "7. **【実画像の優先採用＆AIイラスト用プロンプト】**\n"
+        "   - **Wikipedia記事本体や関連実写真がある場合は、実写真を活かすため原則 `image_matches_article = true` にすること**。\n"
+        "   - 明確に記事と無関係な画像・単なる出版社ロゴ・別作品・画像未取得の場合**のみ** `image_matches_article = false` とし、`illustration_prompt_en` に主題が一目で伝わる具体的な英語の場面描写（20〜45語・文字や数字なし）を書くこと。\n"
+        "8. **【1行キャプション厳守】**\n"
         "   - 本編01は**20文字以内**、本編02・03は**14文字以内**、ちょこっと雑学の `image_caption` は括弧なしで**6〜10文字**。\n"
-        "   - 数字は必ず**半角アラビア数字**（例: `1961年`）、本文に出ない人名は入れず体言止めにする。\n"
-        "   - 本編でSVG挿絵（`image_matches_article=false`）を使う場合は、キャプション末尾に`（挿絵）`を付ける（含めて上限内）。\n"
-        "8. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
+        "   - 数字は必ず半角アラビア数字（例: `1961年`）、本文に出ない人名は入れず体言止め。AIイラスト（`image_matches_article=false`）時のみ本編末尾に`（イラスト）`を付ける。\n"
+        "9. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
     )
 
     contents: list = [prompt_header]
+    main_dl_flags: list[bool] = []
 
     for idx, c in enumerate(main_candidates, 1):
         lang_label = lang_map.get(c["effective_lang"], f"{c['effective_lang']}語版")
         cap_limit = "20文字以内" if idx == 1 else "14文字以内（厳守）"
-        img_part = _download_image_part(c.get("image_url", ""))
-        img_status = (
-            "Wikipedia/Commonsの実画像を添付（記事内容と本当に一致しているか厳格に判定し、無関係ならfalseにしてSVG挿絵を描くこと）"
-            if img_part else
-            "実画像なし（必ず image_matches_article=false にして、新聞風SVG挿絵 viewBox='0 0 400 280' を描くこと）"
-        )
+        has_url = bool(c.get("image_url"))
+        img_part = _download_image_part(c.get("image_url", "")) if has_url else None
+        main_dl_flags.append(img_part is not None)
+
+        if img_part:
+            if c.get("image_source_kind") == "related":
+                img_status = "事前視覚チェック済みの関連実画像を添付（原則trueとしてそのまま採用し、内容に沿ってcaptionを書くこと）"
+            else:
+                img_status = "Wikipedia記事本体の実画像を添付（原則trueとしてそのまま採用。明確なロゴや無関係画像のみfalseにしてillustration_prompt_enを書くこと）"
+        elif has_url:
+            img_status = "実画像URLを取得済み（プレビューDL一時スキップ。原則 image_matches_article=true とし、ファイル名・メタ説明と本文から正確なcaptionを書くこと）"
+        else:
+            img_status = "実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主題を表す英語の挿絵プロンプトを書くこと）"
+
         block = (
             f"=== 本編記事0{idx}（candidate_id: {c['candidate_id']} / キャプション上限: {cap_limit}） ===\n"
             f"指定カテゴリ: {c['category']}\n"
@@ -247,26 +283,32 @@ def generate_bundle_with_gemini(
         )
         contents.append(block)
         if img_part:
-            contents.append(f"（↑ 記事0{idx}の候補画像。内容と一致すればtrue、無関係・別物ならfalseにしてSVG挿絵を描画）")
+            contents.append(f"（↑ 記事0{idx}の掲載実画像。内容に沿って正確にcaptionを書いてください）")
             contents.append(img_part)
 
+    mini_dl_ok = False
     if mini_candidate:
-        mini_img_part = _download_image_part(mini_candidate.get("image_url", ""))
-        mini_img_status = (
-            "候補画像を添付（書いた豆知識の主題と本当に一致するか厳格判定。無関係なロゴや別物なら必ずfalseにしてSVG挿絵 viewBox='0 0 260 185' を描くこと）"
-            if mini_img_part else
-            "実画像なし（必ず image_matches_article=false にしてSVG挿絵 viewBox='0 0 260 185' を描くこと）"
-        )
+        mini_has_url = bool(mini_candidate.get("image_url"))
+        mini_img_part = _download_image_part(mini_candidate.get("image_url", "")) if mini_has_url else None
+        mini_dl_ok = mini_img_part is not None
+
+        if mini_img_part:
+            mini_img_status = "候補実画像を添付（書いた豆知識の主題と一致すればtrue。無関係なロゴや別物ならfalseにしてillustration_prompt_enを書くこと）"
+        elif mini_has_url:
+            mini_img_status = "実画像URLを取得済み（プレビューDL一時スキップ。原則 image_matches_article=true とし、ファイル名・メタ説明に沿ってimage_captionを書くこと）"
+        else:
+            mini_img_status = "実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主題を表す英語の挿絵プロンプトを書くこと）"
+
         contents.append(
-            f"=== ちょこっと雑学（mini_trivia：50〜85文字・1〜2文のひとこと豆知識） ===\n"
+            f"=== ちょこっと雑学（mini_trivia：必ず110〜150文字・2〜3文で充実したミニ解説を書くこと） ===\n"
             f"記事名: {mini_candidate['effective_title']}\n"
             f"画像状況: {mini_img_status}\n"
             f"画像ファイル名: {mini_candidate.get('image_file_title', '')}\n"
             f"画像メタ説明: {mini_candidate.get('image_description', '')}\n"
-            f"本文資料:\n{mini_candidate['full_text'][:1200]}\n"
+            f"本文資料:\n{mini_candidate['full_text'][:1800]}\n"
         )
         if mini_img_part:
-            contents.append("（↑ ちょこっと雑学の候補画像。本文で触れる対象そのものでなければ必ずfalseにしてSVG挿絵を描画）")
+            contents.append("（↑ ちょこっと雑学の候補画像）")
             contents.append(mini_img_part)
 
     tm_lines = [
@@ -277,16 +319,31 @@ def generate_bundle_with_gemini(
 
     time.sleep(1.0)
     bundle = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.45, timeout_ms=45_000)
+
+    def _apply_real_image_guard(b: TriviaBundle):
+        """プレビューDL一時失敗時に取得済みの実写真が勝手にAIイラストへ潰される事故を防止"""
+        for art, cand, dl_ok in zip(b.articles, main_candidates, main_dl_flags):
+            if cand.get("image_url") and not dl_ok:
+                art.image_matches_article = True
+                art.illustration_prompt_en = ""
+                art.caption = art.caption.replace("（イラスト）", "").strip()
+        if mini_candidate and b.mini_trivia:
+            if mini_candidate.get("image_url") and not mini_dl_ok:
+                b.mini_trivia.image_matches_article = True
+                b.mini_trivia.illustration_prompt_en = ""
+
+    _apply_real_image_guard(bundle)
+
     lengths = [_article_char_count(a) for a in bundle.articles]
     cap_lens = [len(a.caption) for a in bundle.articles]
+    mini_len = len(bundle.mini_trivia.text) if bundle.mini_trivia else 0
     match_flags = [a.image_matches_article for a in bundle.articles]
     diff = max(lengths) - min(lengths)
     print(
-        f"[INFO] 原稿生成(1回目)完了（本文文字数: {lengths} / 最大差: {diff}字 / キャプション長: {cap_lens} / 画像一致: {match_flags}）",
+        f"[INFO] 原稿生成(1回目)完了（本文: {lengths} / 最大差: {diff}字 / ちょこっと: {mini_len}字 / キャプション: {cap_lens} / 実画像採用: {match_flags}）",
         flush=True,
     )
 
-    # 本文文字数またはキャプション長が基準未達なら最大1回だけ修正リトライ
     issues = []
     for idx, (art, ln, cln) in enumerate(zip(bundle.articles, lengths, cap_lens), 1):
         if ln < MIN_ARTICLE_CHARS:
@@ -299,30 +356,48 @@ def generate_bundle_with_gemini(
             )
     if diff > MAX_CHAR_DIFF:
         issues.append(f"- 3記事の文字数差が{diff}文字です。全記事400〜450文字に揃えてください。")
+    if mini_candidate and bundle.mini_trivia and mini_len < MIN_MINI_CHARS:
+        issues.append(
+            f"- ちょこっと雑学（mini_trivia.text）が現在 {mini_len}文字 と短すぎます。"
+            f"資料にある由来・具体的な特徴・意外な事実を補って、必ず **115〜145文字（2〜3文）** に増やしてください。"
+        )
 
     if issues:
         contents.append("【修正指示（該当箇所を必ず直して再出力）】\n" + "\n".join(issues))
         print("[INFO] 文字数・キャプション基準未達のため、自動修正リトライを実行します...", flush=True)
         time.sleep(2.0)
         bundle_retry = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.4, timeout_ms=45_000)
+        _apply_real_image_guard(bundle_retry)
         retry_lens = [_article_char_count(a) for a in bundle_retry.articles]
         retry_caps = [len(a.caption) for a in bundle_retry.articles]
-        print(f"[INFO] 原稿生成(リトライ)完了（本文文字数: {retry_lens} / キャプション長: {retry_caps}）", flush=True)
-        if min(retry_lens) >= min(lengths) - 15:
+        retry_mini_len = len(bundle_retry.mini_trivia.text) if bundle_retry.mini_trivia else 0
+        print(
+            f"[INFO] 原稿生成(リトライ)完了（本文: {retry_lens} / ちょこっと: {retry_mini_len}字 / キャプション: {retry_caps}）",
+            flush=True,
+        )
+        if min(retry_lens) >= min(lengths) - 20 and retry_mini_len >= mini_len:
             bundle = bundle_retry
 
-    # 安全網：SVGが必要な項目でSVGが未生成／不完全なら軽量フォールバックで確実に補完
+    # 最終段階：実画像がない・不一致の項目のみ Cloudflare Workers AI でフラット風イラスト生成
     for idx, (art, cand) in enumerate(zip(bundle.articles, main_candidates), 1):
-        need_svg = (not cand.get("image_url")) or (not art.image_matches_article)
-        if need_svg and not _is_valid_svg(art.svg_illustration):
-            print(f"[INFO] 記事0{idx}の新聞風SVG挿絵を補完生成します...", flush=True)
-            art.svg_illustration = _generate_fallback_svg(art.title, cand["full_text"], 400, 280)
+        need_illus = (not cand.get("image_url")) or (not art.image_matches_article)
+        if need_illus:
+            print(f"[INFO] 記事0{idx}のフラット風AIイラストをCloudflare Workers AIで生成中...", flush=True)
+            data_uri = _generate_cloudflare_illustration(art.illustration_prompt_en, cand["effective_title"])
+            if data_uri:
+                cand["generated_image_data_uri"] = data_uri
+                cand["image_source_kind"] = "illustration"
+                print(f"[INFO] 記事0{idx}のAIイラスト生成完了", flush=True)
 
     if mini_candidate and bundle.mini_trivia:
         m = bundle.mini_trivia
-        mini_need_svg = (not mini_candidate.get("image_url")) or (not m.image_matches_article)
-        if mini_need_svg and not _is_valid_svg(m.svg_illustration):
-            print("[INFO] ちょこっと雑学の新聞風SVG挿絵を補完生成します...", flush=True)
-            m.svg_illustration = _generate_fallback_svg(m.title, m.text, 260, 185)
+        mini_need_illus = (not mini_candidate.get("image_url")) or (not m.image_matches_article)
+        if mini_need_illus:
+            print("[INFO] ちょこっと雑学のフラット風AIイラストをCloudflare Workers AIで生成中...", flush=True)
+            data_uri = _generate_cloudflare_illustration(m.illustration_prompt_en, mini_candidate["effective_title"])
+            if data_uri:
+                mini_candidate["generated_image_data_uri"] = data_uri
+                mini_candidate["image_source_kind"] = "illustration"
+                print("[INFO] ちょこっと雑学のAIイラスト生成完了", flush=True)
 
     return bundle
