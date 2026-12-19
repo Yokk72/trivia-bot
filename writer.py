@@ -1,4 +1,5 @@
 import os
+import time
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -92,26 +93,34 @@ def generate_bundle_with_gemini(selected_candidates: list[dict]) -> TriviaBundle
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     last_err = None
+    time.sleep(3)
     for model_name in MODELS_TO_TRY:
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=TriviaBundle,
-                    temperature=0.5,
-                ),
-            )
-            bundle = resp.parsed
-            # 文字数バランスをログ出力
-            lengths = []
-            for a in bundle.articles:
-                total_len = sum(len(p.text) for p in a.intro_paragraphs) + sum(len(p.text) for p in a.detail_paragraphs)
-                lengths.append(total_len)
-            print(f"[INFO] 原稿生成完了（本文文字数: {lengths} / 最大差: {max(lengths) - min(lengths)}文字）")
-            return bundle
-        except Exception as e:
-            print(f"[WARN] 原稿生成失敗 ({model_name}): {e}")
-            last_err = e
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=TriviaBundle,
+                        temperature=0.5,
+                    ),
+                )
+                bundle = resp.parsed
+                lengths = [
+                    sum(len(p.text) for p in a.intro_paragraphs) + sum(len(p.text) for p in a.detail_paragraphs)
+                    for a in bundle.articles
+                ]
+                print(f"[INFO] 原稿生成完了（本文文字数: {lengths} / 最大差: {max(lengths) - min(lengths)}文字）")
+                return bundle
+            except Exception as e:
+                err_str = str(e)
+                print(f"[WARN] 原稿生成失敗 ({model_name} / 試行{attempt + 1}): {e}")
+                last_err = e
+                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                    if attempt == 0:
+                        print("[INFO] レート制限回避のため15秒待機して再試行します...")
+                        time.sleep(15)
+                        continue
+                break
     raise RuntimeError(f"原稿生成に失敗しました: {last_err}")
