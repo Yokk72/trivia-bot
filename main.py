@@ -2,6 +2,7 @@ import datetime
 import glob
 import json
 import os
+import re
 import sys
 from zoneinfo import ZoneInfo
 
@@ -10,7 +11,12 @@ import requests
 from google.oauth2.service_account import Credentials
 
 from renderer import build_render_data, render_png_from_data
-from searcher import select_main_and_mini_and_tomorrow
+from searcher import (
+    extract_wiki_title_from_url,
+    normalize_title_key,
+    normalize_wiki_url,
+    select_main_and_mini_and_tomorrow,
+)
 from writer import generate_bundle_with_gemini
 
 try:
@@ -21,6 +27,7 @@ except Exception:
 JST = ZoneInfo("Asia/Tokyo")
 RENDER_DATA_PATH = os.path.join("output", "latest_render_data.json")
 MAX_KEEP_PNGS = 14
+QID_PATTERN = re.compile(r"^Q\d+$", re.IGNORECASE)
 
 
 def get_sheets_client():
@@ -32,10 +39,62 @@ def get_sheets_client():
     return gspread.authorize(Credentials.from_service_account_info(sa_info, scopes=scopes))
 
 
+def _append_unique_ordered(lst: list[str], val: str):
+    cleaned = (val or "").strip()
+    if cleaned and cleaned not in lst:
+        lst.append(cleaned)
+
+
+def _scan_row_for_used_identifiers(
+    row: list[str],
+    used_urls: set[str],
+    used_qids: set[str],
+    used_wiki_keys: set[str],
+    past_topic_records: list[str],
+    headline_hint: str = "",
+    wiki_title_hint: str = "",
+):
+    """列位置がズレていても行内の全セルから Wikipedia URL・Q-ID・記事名を自動回収"""
+    found_wiki_title = (wiki_title_hint or "").strip()
+
+    for cell in row:
+        c = (cell or "").strip()
+        if not c:
+            continue
+        if "wikipedia.org/wiki/" in c.lower():
+            nu = normalize_wiki_url(c)
+            if nu:
+                used_urls.add(nu)
+            extracted = extract_wiki_title_from_url(c)
+            if extracted:
+                used_wiki_keys.add(normalize_title_key(extracted))
+                if not found_wiki_title:
+                    found_wiki_title = extracted
+        elif QID_PATTERN.match(c):
+            used_qids.add(c.upper())
+
+    if found_wiki_title:
+        used_wiki_keys.add(normalize_title_key(found_wiki_title))
+
+    hl = (headline_hint or "").strip()
+    if hl:
+        used_wiki_keys.add(normalize_title_key(hl))
+
+    if hl and found_wiki_title and normalize_title_key(hl) != normalize_title_key(found_wiki_title):
+        _append_unique_ordered(past_topic_records, f"{hl}（{found_wiki_title}）")
+    elif found_wiki_title:
+        _append_unique_ordered(past_topic_records, found_wiki_title)
+    elif hl:
+        _append_unique_ordered(past_topic_records, hl)
+
+
 def init_and_read_ledger(spreadsheet_id: str, today_str: str):
-    used_titles, used_urls, used_qids = set(), set(), set()
-    recent_categories = []
-    scheduled_items = []
+    used_urls: set[str] = set()
+    used_qids: set[str] = set()
+    used_wiki_keys: set[str] = set()
+    past_topic_records: list[str] = []
+    recent_categories: list[str] = []
+    scheduled_items: list[dict] = []
     history_ws, schedule_ws = None, None
 
     try:
@@ -55,20 +114,31 @@ def init_and_read_ledger(spreadsheet_id: str, today_str: str):
         else:
             schedule_ws = sh.worksheet("配信予定")
 
+        # 1) 「配信履歴」タブから全列スキャンで既出データを回収（時系列順を保持）
         for r in history_ws.get_all_values()[1:]:
-            if len(r) >= 4:
-                if r[1]:
-                    recent_categories.append(r[1])
-                if r[2]:
-                    used_titles.add(r[2])
-                if r[3]:
-                    used_urls.add(r[3])
-            if len(r) >= 6 and r[5]:
-                used_qids.add(r[5])
+            if not any((c or "").strip() for c in r):
+                continue
+            if len(r) >= 2 and r[1].strip():
+                recent_categories.append(r[1].strip())
+            headline = r[2].strip() if len(r) >= 3 else ""
+            _scan_row_for_used_identifiers(
+                r, used_urls, used_qids, used_wiki_keys, past_topic_records, headline_hint=headline
+            )
 
+        # 2) 「配信予定」タブ：『配信済み』行も既出へ回収し、『予約済み』行をスケジュール候補へ取得
         sched_rows = schedule_ws.get_all_values()
         for row_idx, r in enumerate(sched_rows[1:], start=2):
-            if len(r) >= 7 and r[6].strip() == "予約済み" and r[3].strip() and r[4].strip():
+            if not any((c or "").strip() for c in r):
+                continue
+            status = r[6].strip() if len(r) >= 7 else ""
+            if status == "配信済み":
+                preview_hl = r[2].strip() if len(r) >= 3 else ""
+                wiki_t = r[4].strip() if len(r) >= 5 else ""
+                _scan_row_for_used_identifiers(
+                    r, used_urls, used_qids, used_wiki_keys, past_topic_records,
+                    headline_hint=preview_hl, wiki_title_hint=wiki_t,
+                )
+            elif status == "予約済み" and len(r) >= 6 and r[3].strip() and r[4].strip():
                 queries = []
                 if len(r) >= 8 and r[7].strip():
                     try:
@@ -86,10 +156,15 @@ def init_and_read_ledger(spreadsheet_id: str, today_str: str):
                     "image_search_queries": queries,
                 })
         scheduled_items.sort(key=lambda x: (x["date"] != today_str, x["date"]))
+        print(
+            f"[INFO] 台帳読込完了: 既出URL={len(used_urls)}件 / Q-ID={len(used_qids)}件 / "
+            f"既出トピック={len(past_topic_records)}件 / 予約済み={len(scheduled_items)}件",
+            flush=True,
+        )
     except Exception as e:
-        print(f"[WARN] 台帳読み込み/初期化スキップ: {e}", flush=True)
+        print(f"[WARN] 台帳読み込み/初期化スキップ（重複判定が空になる恐れあり）: {e}", flush=True)
 
-    return history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_categories[-21:], scheduled_items
+    return history_ws, schedule_ws, past_topic_records, used_urls, used_qids, used_wiki_keys, recent_categories[-21:], scheduled_items
 
 
 def send_line_broadcast_image(image_url: str):
@@ -117,7 +192,8 @@ def record_to_ledger(
     schedule_ws,
     now_jst: datetime.datetime,
     render_data: dict,
-    consumed_scheduled: list[dict],
+    adopted_scheduled_rows: list[int],
+    skipped_scheduled_rows: list[int],
     tomorrow_reserved: list[dict],
     tomorrow_preview_titles: list[str],
 ):
@@ -139,9 +215,14 @@ def record_to_ledger(
                 ])
 
         if schedule_ws is not None:
-            for sch in consumed_scheduled[:3]:
+            for row_idx in adopted_scheduled_rows:
                 try:
-                    schedule_ws.update_cell(sch["row_idx"], 7, "配信済み")
+                    schedule_ws.update_cell(row_idx, 7, "配信済み")
+                except Exception:
+                    pass
+            for row_idx in skipped_scheduled_rows:
+                try:
+                    schedule_ws.update_cell(row_idx, 7, "重複スキップ")
                 except Exception:
                     pass
             for idx, item in enumerate(tomorrow_reserved[:3]):
@@ -159,7 +240,10 @@ def record_to_ledger(
                     "予約済み",
                     json.dumps(item.get("image_search_queries", []), ensure_ascii=False),
                 ])
-        print("[INFO] スプレッドシート台帳へ記録・予約更新しました。", flush=True)
+        print(
+            f"[INFO] スプレッドシート台帳を更新しました（予約採用:{len(adopted_scheduled_rows)}件 / 重複スキップ:{len(skipped_scheduled_rows)}件）。",
+            flush=True,
+        )
     except Exception as e:
         print(f"[WARN] 台帳への記録に失敗しました: {e}", flush=True)
 
@@ -196,15 +280,29 @@ def main():
     today_str = now_jst.strftime("%Y-%m-%d")
     spreadsheet_id = os.environ["SPREADSHEET_ID"]
 
-    history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_cats, scheduled_items = init_and_read_ledger(
-        spreadsheet_id, today_str
-    )
+    (
+        history_ws,
+        schedule_ws,
+        past_topic_records,
+        used_urls,
+        used_qids,
+        used_wiki_keys,
+        recent_cats,
+        scheduled_items,
+    ) = init_and_read_ledger(spreadsheet_id, today_str)
 
-    main_candidates, mini_candidate, tomorrow_reserved = select_main_and_mini_and_tomorrow(
+    (
+        main_candidates,
+        mini_candidate,
+        tomorrow_reserved,
+        adopted_scheduled_rows,
+        skipped_scheduled_rows,
+    ) = select_main_and_mini_and_tomorrow(
         scheduled_items=scheduled_items,
-        used_titles=used_titles,
+        past_topic_records=past_topic_records,
         used_urls=used_urls,
         used_qids=used_qids,
+        used_wiki_keys=used_wiki_keys,
         recent_categories=recent_cats,
     )
 
@@ -223,7 +321,14 @@ def main():
 
     cleanup_old_pngs()
     record_to_ledger(
-        history_ws, schedule_ws, now_jst, render_data, scheduled_items, tomorrow_reserved, bundle.tomorrow_preview_titles
+        history_ws,
+        schedule_ws,
+        now_jst,
+        render_data,
+        adopted_scheduled_rows,
+        skipped_scheduled_rows,
+        tomorrow_reserved,
+        bundle.tomorrow_preview_titles,
     )
     print(f"[INFO] 画像生成完了: {out_path}", flush=True)
 
