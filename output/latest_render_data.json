@@ -3,81 +3,69 @@
   "tomorrow_str": "2026.12.20（日）",
   "articles": [
     {
+      "category": "歴史・考古学",
+      "title": "レントゲンに刻まれた音楽",
+      "keyfact_col1": "ソ連で放送が禁じられた洋楽を",
+      "keyfact_col2": "使用済みX線フィルムで密造した",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Rock_on_Bones2.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E8%82%8B%E9%AA%A8%E3%83%AC%E3%82%B3%E3%83%BC%E3%83%89",
+      "caption": "X線フィルムを再利用して作られたソノシート盤",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "1940年代から1960年代のソビエト連邦では、医療用の<span class=\"hl\">X線フィルム</span>を再利用したソノシート形式のレコードが<span class=\"hl\">非合法に流通していた</span>。これは肋骨などが写った画像に溝を刻んで作られたものであり、当時の地下出版である<span class=\"hl\">サミズダート</span>の一種であった。ソ連国内で放送が禁止されていた西側諸国のロックンロールや、独自の音楽を求める若者たちにとって貴重な流通手段となっていた。"
+        },
+        {
+          "type": "paragraph",
+          "html": "これらのレコードは「<span class=\"hl\">骨のジャズ</span>」や「肋骨の音楽」などと呼ばれ、自作のレコード製作機を用いて製作されていた。しかし品質は非常に粗悪であり、<span class=\"hl\">耐久性の低さ</span>から五回から十回ほど再生すると摩耗してしまう代物であった。収録時間も短く、曲が途中で途切れているものも少なくなかったが、禁じられた音楽を求める人々の情熱を支え続けたのである。"
+        }
+      ],
+      "source_line": "Wikipedia（日本語版）「肋骨レコード」／画像：Wikimedia Commons"
+    },
+    {
       "category": "動物・昆虫",
-      "title": "体高43センチの世界最小の馬",
-      "keyfact_col1": "体重わずか26キロ",
-      "keyfact_col2": "史上最も小さな名馬",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/ThumbelinaByPhilKonstantin.jpg/960px-ThumbelinaByPhilKonstantin.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%B5%E3%83%B3%E3%83%99%E3%83%AA%E3%83%BC%E3%83%8A_(%E9%A6%AC)",
-      "caption": "世界最小の馬としてギネス記録に認定されたサンベリーナ",
+      "title": "スズメバチを狙う猛禽類",
+      "keyfact_col1": "クマタカに似た姿を持つハチクマは",
+      "keyfact_col2": "スズメバチの巣を襲い幼虫を食べる",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Oriental_Honey-buzzard_%28Pernis_ptilorhynchus%29-_Male_at_Kolkata_I_IMG_7451.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%81%E3%82%AF%E3%83%9E",
+      "caption": "森林で生活するハチクマの姿",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">体高わずか43センチ</span>、体重26キロという極めて小柄な体躯で知られる馬がいる。アメリカのミズーリ州セントルイスにある、ミニチュアホースの繁殖専門農場で2001年に誕生した牝馬「<span class=\"hl\">サンベリーナ</span>」だ。"
+          "html": "ハチクマはタカ科に分類される鳥類の一種であり、和名はクマタカに似た姿と、<span class=\"hl\">ハチを主食とする</span>生態に由来している。ユーラシア大陸の広い地域に分布し、日本には夏鳥として渡来する。一般的な猛禽類とは異なり、夏や冬の時期には<span class=\"hl\">スズメバチ類</span>やアシナガバチ類の巣を襲い、中に詰まった幼虫や蛹を主たる獲物として育雛を行うという<span class=\"hl\">極めて珍しい食性</span>を持っている。"
         },
         {
           "type": "paragraph",
-          "html": "通常のミニチュアホースと比べても際立って小さく生まれた彼女は、所有者であるゲスリング夫妻のもとで手厚く育てられた。成馬になっても一般的な大型犬ほどのサイズにとどまり、5歳のときには、記録に残る中で史上最も体高が低い馬として<span class=\"hl\">ギネス世界記録に正式に認定</span>された。"
-        },
-        {
-          "type": "paragraph",
-          "html": "童話の「親指姫」に由来する名前を与えられた彼女は、農場で家族同然に慈しまれ、その愛くるしい姿で世界中の人々を魅了した。サンベリーナは2018年に惜しまれつつこの世を去ったが、小さな奇跡の馬として今も語り継がれている。"
+          "html": "日本で繁殖した個体は、九州から大陸へ渡り冬を越すことが知られている。毎年同じ縄張りに戻ってきて育雛を行い、<span class=\"hl\">同じ巣を繰り返し再利用</span>するのが特徴である。年々加えられていく木の枝によって巣はかなり大きくなり、その下部にしみこんだ排泄物からなる腐植質では、ハナムグリの一種であるアカマダラコガネの幼虫が発育するという<span class=\"hl\">独自の環境</span>が生まれている。"
         }
       ],
-      "source_line": "Wikipedia（日本語版）「サンベリーナ (馬)」／画像：Wikimedia Commons"
+      "source_line": "Wikipedia（日本語版）「ハチクマ」／画像：Wikimedia Commons"
     },
     {
-      "category": "科学・化学",
-      "title": "コロナ禍初期の自殺率は横ばい",
-      "keyfact_col1": "孤立や不安の増大下",
-      "keyfact_col2": "自殺率は横ばい維持",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Coronavirus._SARS-CoV-2.png/960px-Coronavirus._SARS-CoV-2.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-      "url": "https://en.wikipedia.org/wiki/Impact_of_the_COVID-19_pandemic_on_suicide_rates",
-      "caption": "パンデミック初期の社会的支援と自殺率の推移",
+      "category": "芸術・娯楽",
+      "title": "とっくりの六郎と酒の日々",
+      "keyfact_col1": "酒器の名手として知られた陶芸家は",
+      "keyfact_col2": "生涯で膨大な酒を飲み干し続けた",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/%E4%B8%AD%E6%9D%91%E5%85%AD%E9%83%8E%E4%BD%9C_%E9%85%92%E5%91%91.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%9D%91%E5%85%AD%E9%83%8E",
+      "caption": "独自の作風で知られる備前焼の酒器",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "未曾有の社会的混乱をもたらした新型コロナウイルスの世界的流行初期において、自殺率は予想に反する推移を見せた。孤立や経済的打撃から急増が懸念されたものの、高所得・上位中所得の21カ国を対象とした2020年4月から7月の調査では、<span class=\"hl\">自殺件数は横ばい、または減少傾向</span>にとどまった。"
+          "html": "中村六郎は岡山県備前市で生まれた<span class=\"hl\">備前焼の陶芸家</span>である。金重陶陽に師事して技術を学び、のちに六郎窯を築いて独立を果たした。ろくろを用いた<span class=\"hl\">徳利などの酒器</span>を好んで製作し、朴訥で野性味あふれる作風を確立した。観音土のねっとりとした土味と、窯変によって深みのある緋色が表れる独特の作風は<span class=\"hl\">中村家の緋色</span>と呼ばれ、多くの愛好家や文豪たちを魅了してやまなかった。"
         },
         {
           "type": "paragraph",
-          "html": "実証データによれば、外出制限の初期には抑うつや不安、<span class=\"hl\">自殺念慮の自己申告率は確かに上昇</span>していた。しかし、それが実際の自殺増へ直結しなかった背景には、迅速な財政援助や精神面での支援体制があったとされる。"
-        },
-        {
-          "type": "paragraph",
-          "html": "さらに、IT技術を活用した新しい繋がりや、家族や地域社会が連携して支援を行ったこと、家族と過ごす時間が増えて絆が深まったことも要因に挙げられる。深刻な危機の最中にあっても、人々の連帯と支え合いが命を守る防波堤として働いたと考えられている。"
+          "html": "<span class=\"hl\">酒器の神様</span>という威名を持つ一方で、私生活においても<span class=\"hl\">大変な酒豪</span>として知られていた。実家の田畑を売り払って酒に変えてしまうほど呑み潰し、窯の入口には防波堤のように空の一升瓶が積み上げられていたという。晩年に医者から禁酒を言い渡されても飲むことをやめず、少しでも多く飲むための工夫を凝らすなど、酒とともに歩んだ生涯のエピソードが数多く残されている。"
         }
       ],
-      "source_line": "Wikipedia（英語版）「Impact of the COVID-19 pandemic on suicide rates」／画像：Wikimedia Commons"
-    },
-    {
-      "category": "奇妙な事物・珍現象",
-      "title": "噴水の街で最大の噴水を持つ宿",
-      "keyfact_col1": "全米屈指の噴水の街",
-      "keyfact_col2": "最大の噴水はホテルに",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Chateau_Avalon_Wildflowers_Island.jpg/960px-Chateau_Avalon_Wildflowers_Island.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-      "url": "https://en.wikipedia.org/wiki/Chateau_Avalon",
-      "caption": "ホテル東側にそびえ立つ名物「ボーモント噴水」",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "アメリカのカンザス州カンザスシティに、独自のこだわりで知られる個性派ホテル「<span class=\"hl\">シャトー・アヴァロン</span>」がある。2004年6月に予約受付を開始したこの宿泊施設は全62室を有し、ラグジュアリー、アドベンチャー、クラシックの3分類にわたる<span class=\"hl\">23種類もの異なるテーマ別客室</span>が用意されている。"
-        },
-        {
-          "type": "paragraph",
-          "html": "敷地内でひときわ目を引くのが、東側に位置する「ボーモント噴水」だ。ホテルの創設者スティーブ・ボーモントの名を冠したこの巨大噴水は、1年の建設期間を経て2006年8月に完成した。"
-        },
-        {
-          "type": "paragraph",
-          "html": "実はカンザスシティは多数の噴水が存在する「噴水の街」として有名だが、<span class=\"hl\">その街で最大の構造規模を誇る噴水</span>こそが、この私有噴水なのである。奇抜で趣向を凝らした客室だけでなく、街随一の規模を誇る壮大な噴水の存在も、訪れる宿泊客を大いに驚かせている。"
-        }
-      ],
-      "source_line": "Wikipedia（英語版）「Chateau Avalon」／画像：Wikimedia Commons"
+      "source_line": "Wikipedia（日本語版）「中村六郎」／画像：Wikimedia Commons"
     }
   ],
   "tomorrow_preview": [
-    "月面に眠る宇宙飛行士の墓",
-    "世界で最も危険な植物園",
-    "100年間燃え続ける地下火災"
+    "古代ローマの驚きの洗濯事情",
+    "世界最小の切手に隠された秘密",
+    "ペンギンが持つ意外な身体能力"
   ]
 }
