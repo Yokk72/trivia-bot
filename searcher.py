@@ -9,7 +9,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/5.0 (https://github.com/; contact@example.com)"
+    "User-Agent": "TriviaMorningBot/5.1 (https://github.com/; contact@example.com)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
@@ -22,10 +22,15 @@ CATEGORIES = [
 RANDOM_REGIONS = ["欧州", "北米", "中南米", "東アジア", "東南アジア", "南アジア", "中東", "アフリカ", "オセアニア", "北欧"]
 RANDOM_ERAS = ["古代〜中世", "15〜17世紀", "18世紀", "19世紀", "20世紀前半", "20世紀後半", "21世紀"]
 RANDOM_LANGS = ["en", "ja", "fr", "de", "es", "it"]
-RANDOM_ANGLES = [
-    "奇妙な裁判・制度・行政の逸話", "偶然や手違いから生まれた出来事",
-    "奇妙な発明・実験・失敗談", "動物や植物にまつわる実話",
-    "珍しい競技・祭り・風習", "記録や建築・道具にまつわる意外な物語"
+NORMAL_ANGLES = [
+    "奇妙な裁判・法律・行政・条約にまつわる実話",
+    "偶然や手違い・勘違いから生まれた珍事件",
+    "奇妙な発明・実験・建築・道具の失敗談や誕生秘話",
+    "動物や植物が引き起こした珍しい実話・記録",
+    "珍しい競技・祭り・風習・商業広告の逸話",
+    "科学・数学・地理・言語の意外な仕組みや発見の物語",
+    "食べ物・飲み物・日用品にまつわる意外な歴史",
+    "芸術・音楽・書籍にまつわる奇妙な出来事や記録",
 ]
 
 BAD_IMAGE_KEYWORDS = (
@@ -38,15 +43,21 @@ BAD_IMAGE_KEYWORDS = (
 
 
 # ==========================================
-# Pydantic スキーマ（4軸10点満点評価）
+# Pydantic スキーマ（探索プラン用・4軸10点満点評価用）
 # ==========================================
-class CandidateItem(BaseModel):
+class SearchTarget(BaseModel):
+    slot_type: str = Field(description="'normal' または 'random_seeded'")
+    lang: str = Field(description="検索対象のWikipedia言語コード（ja, en, fr, de, es, it）")
+    suggested_title: str = Field(description="該当言語版Wikipediaに実在する可能性が高い具体的な記事名")
+    search_query: str = Field(description="記事名で直接ヒットしない場合にWikipedia検索APIで使う短いキーワード（2〜4語）")
+
+
+class SearchPlan(BaseModel):
+    targets: list[SearchTarget] = Field(min_length=7, max_length=7)
+
+
+class CandidateScore(BaseModel):
     candidate_id: int
-    discovery_mode: str = Field(description="'normal' / 'random' / 'random_relaxed'")
-    lang: str = Field(description="Wikipedia言語コード（例: ja, en, fr, de, es, it）")
-    wiki_title: str = Field(description="該当言語版Wikipediaの正確な記事タイトル")
-    ja_title_hint: str = Field(default="", description="日本語版Wikipedia記事名の候補（分かれば）")
-    summary_ja: str = Field(description="中心となる面白い事実やエピソードの簡潔な日本語要約（120〜180文字）")
     category: str = Field(description="指定15カテゴリのいずれか1つ")
     region: str = Field(description="主な舞台地域（日本/欧州/北米/アジア/中南米/アフリカ/中東/オセアニア/世界共通 など）")
     era: str = Field(description="主な時代（古代/中世/近世/19世紀/20世紀前半/20世紀後半/現代/通時代 など）")
@@ -57,178 +68,309 @@ class CandidateItem(BaseModel):
     depth_10: float = Field(ge=0, le=10, description="背景・経緯・説明内容の充実度（10点満点）")
 
 
-class CandidatePool(BaseModel):
-    candidates: list[CandidateItem]
+class ScoringPool(BaseModel):
+    scores: list[CandidateScore]
 
 
-def _get_client():
-    return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-
-
-def _call_gemini_with_search(prompt: str, temperature: float = 0.75) -> str:
-    """Google検索グラウンディングを有効にして能動探索を実行"""
-    client = _get_client()
+def _call_gemini_structured(prompt: str, schema, temperature: float = 0.4):
+    """無料枠の通常生成のみを使用（429時は15秒待機してリトライ＆フォールバック）"""
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     last_err = None
     for model_name in MODELS_TO_TRY:
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
-                    temperature=temperature,
-                ),
-            )
-            if resp.text:
-                return resp.text
-        except Exception as e:
-            print(f"[WARN] Google検索付き生成失敗 ({model_name}): {e}")
-            last_err = e
-    raise RuntimeError(f"Google検索探索に失敗しました: {last_err}")
-
-
-def _call_gemini_structured(prompt: str, schema, temperature: float = 0.2):
-    client = _get_client()
-    last_err = None
-    for model_name in MODELS_TO_TRY:
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                    temperature=temperature,
-                ),
-            )
-            return resp.parsed
-        except Exception as e:
-            print(f"[WARN] 構造化生成失敗 ({model_name}): {e}")
-            last_err = e
-    raise RuntimeError(f"構造化生成に失敗しました: {last_err}")
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                        temperature=temperature,
+                    ),
+                )
+                return resp.parsed
+            except Exception as e:
+                err_str = str(e)
+                print(f"[WARN] 構造化生成失敗 ({model_name} / 試行{attempt + 1}): {e}")
+                last_err = e
+                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                    if attempt == 0:
+                        print("[INFO] レート制限回避のため15秒待機して再試行します...")
+                        time.sleep(15)
+                        continue
+                break
+    raise RuntimeError(f"Gemini API構造化生成に失敗しました: {last_err}")
 
 
 # ==========================================
-# Step 1 & 2: 通常探索6件 ＋ ランダム探索3件（分離検索）→ 4軸10点評価
+# Wikipedia 軽量検索・ランダム取得（Step 1）
 # ==========================================
-def discover_and_score_candidates(used_titles: set, recent_categories: list[str]) -> list[dict]:
+def _fetch_wiki_intro(lang: str, title: str) -> dict | None:
+    """初期評価用に記事名・URL・冒頭要約だけを軽量取得"""
+    try:
+        resp = requests.get(
+            f"https://{lang}.wikipedia.org/w/api.php",
+            params={
+                "action": "query",
+                "format": "json",
+                "titles": title,
+                "prop": "extracts|info",
+                "explaintext": 1,
+                "exintro": 1,
+                "exchars": 550,
+                "inprop": "url",
+                "redirects": 1,
+            },
+            headers=HEADERS,
+            timeout=12,
+        )
+        if resp.status_code == 429:
+            time.sleep(3)
+            return None
+        resp.raise_for_status()
+        pages = resp.json().get("query", {}).get("pages", {})
+        for pid, p in pages.items():
+            if str(pid) == "-1" or "missing" in p:
+                continue
+            extract = (p.get("extract") or "").strip()
+            t = p.get("title", "")
+            u = p.get("fullurl", "")
+            if not t or not u:
+                continue
+            if any(ng in t.lower() for ng in ("一覧", "曖昧さ回避", "list of ", "(disambiguation)")):
+                continue
+            if "曖昧さ回避" in extract or "may refer to:" in extract.lower():
+                continue
+            return {"lang": lang, "wiki_title": t, "url": u, "extract": extract}
+    except Exception as e:
+        print(f"[WARN] Wikipedia冒頭取得失敗 ({lang}:{title}): {e}")
+    return None
+
+
+def _search_wiki_and_get_intro(lang: str, suggested_title: str, query: str, seen_urls: set) -> dict | None:
+    """1) suggested_title を直接確認 → 2) なければ search_query でWikipedia公式検索"""
+    min_len = 80 if lang == "ja" else 130
+
+    if suggested_title:
+        hit = _fetch_wiki_intro(lang, suggested_title)
+        time.sleep(0.6)
+        if hit and hit["url"] not in seen_urls and len(hit["extract"]) >= min_len:
+            return hit
+
+    if query:
+        try:
+            resp = requests.get(
+                f"https://{lang}.wikipedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "list": "search",
+                    "srsearch": query,
+                    "srnamespace": 0,
+                    "srlimit": 4,
+                },
+                headers=HEADERS,
+                timeout=12,
+            )
+            if resp.status_code == 429:
+                time.sleep(3)
+                return None
+            resp.raise_for_status()
+            for item in resp.json().get("query", {}).get("search", []):
+                hit = _fetch_wiki_intro(lang, item["title"])
+                time.sleep(0.6)
+                if hit and hit["url"] not in seen_urls and len(hit["extract"]) >= min_len:
+                    return hit
+        except Exception as e:
+            print(f"[WARN] Wikipedia検索API失敗 ({lang}:{query}): {e}")
+    return None
+
+
+def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) -> dict | None:
+    """AIのバイアスを完全排除し、WikipediaランダムAPIから実在記事を1件抽出"""
+    min_len = (90 if relaxed else 180) if lang == "ja" else (160 if relaxed else 300)
+    for _ in range(6):
+        try:
+            resp = requests.get(
+                f"https://{lang}.wikipedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "generator": "random",
+                    "grnnamespace": 0,
+                    "grnlimit": 15,
+                    "prop": "extracts|pageimages|info",
+                    "explaintext": 1,
+                    "exintro": 1,
+                    "exchars": 550,
+                    "pithumbsize": 600,
+                    "inprop": "url",
+                },
+                headers=HEADERS,
+                timeout=12,
+            )
+            if resp.status_code == 429:
+                time.sleep(3)
+                continue
+            resp.raise_for_status()
+            pages = resp.json().get("query", {}).get("pages", {})
+            valid = []
+            for _, p in pages.items():
+                t = p.get("title", "")
+                u = p.get("fullurl", "")
+                ex = (p.get("extract") or "").strip()
+                thumb = p.get("thumbnail", {}).get("source", "")
+                if not t or not u or u in seen_urls or len(ex) < min_len:
+                    continue
+                if not thumb or any(bad in thumb.lower() for bad in BAD_IMAGE_KEYWORDS):
+                    continue
+                if any(ng in t.lower() for ng in ("一覧", "曖昧さ回避", "list of ", "(disambiguation)")):
+                    continue
+                if "曖昧さ回避" in ex or "may refer to:" in ex.lower():
+                    continue
+                valid.append({"lang": lang, "wiki_title": t, "url": u, "extract": ex})
+            if valid:
+                return random.choice(valid)
+        except Exception as e:
+            print(f"[WARN] Wikipediaランダム取得エラー ({lang}): {e}")
+        time.sleep(1.2)
+    return None
+
+
+def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categories: list[str]) -> list[dict]:
+    """
+    Step 1: 通常探索6件 ＋ ランダム条件検索1件 ＋ 真のWikipediaランダム2件（うち1件緩和）＝ 最大9件を実在裏取り
+    Step 2: 取得した実在記事（最大9件）を4軸10点満点→100点換算で一括評価
+    """
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
     used_sample = "、".join(list(used_titles)[-50:]) if used_titles else "なし"
 
-    # (A) 通常探索：6件（別コールに分離してGoogle検索の精度とエピソード品質を高める）
-    normal_angles = random.sample(RANDOM_ANGLES, 3)
-    normal_prompt = (
-        "あなたは世界各国の珍しい実話・珍事件・意外な雑学を発掘する専門リサーチャーです。\n"
-        "Google検索を使い、Wikipedia（日本語版・英語版・その他言語版）に実在する記事の中から、"
-        "「読んだ人が思わず誰かに話したくなる」**通常探索候補を6件**調べて報告してください。\n\n"
-        "【重視する基準】\n"
-        "- 6件中4件以上は、具体的な時期・場所・人物・経緯・オチ（後日談や意外な結果）がある「実話・珍事件・奇妙な裁判/行政/商業/発明/動物の逸話」にすること。\n"
-        "- 残り1〜2件は、単なる図鑑説明ではなく具体的なエピソードや意外な仕組みがある純粋雑学（科学・数学・道具・文化・動植物など）にする。\n"
-        "- 一般によく知られた定番雑学（エミュー戦争、テネレの木、シュヴァルの理想宮、ヴェクサシオン、ネイピアの骨など超頻出ネタ）や、単なる地名・施設紹介・用語定義は避ける。\n"
-        f"- 今回の探索ヒント（参考）：{' / '.join(normal_angles)}\n"
-        f"- 既出と実質重複させないこと：{used_sample}\n"
+    picked_angles = random.sample(NORMAL_ANGLES, 6)
+    picked_langs = ["ja", "en", "en", random.choice(["ja", "en"]), random.choice(["fr", "de", "es", "en"]), random.choice(["ja", "en"])]
+    random.shuffle(picked_langs)
+
+    rand_seed = {
+        "category": random.choice(CATEGORIES),
+        "region": random.choice(RANDOM_REGIONS),
+        "era": random.choice(RANDOM_ERAS),
+        "lang": random.choice(RANDOM_LANGS),
+    }
+
+    plan_prompt = (
+        "あなたは世界各国の珍しい実話・珍事件・雑学を掘り起こすリサーチャーです。\n"
+        "Wikipedia公式APIで実在記事を検索するため、以下の**計7件の探索ターゲット**（通常探索6件＋ランダム条件1件）を作成してください。\n\n"
+        "【通常探索（6件：slot_type='normal'）】\n"
+        "以下の6つの切り口と言語版に合わせ、他人に話したくなる珍しい実話・珍事件・意外な雑学を1件ずつ提案すること。\n"
+        + "\n".join(
+            f"- 通常{i}: 切り口「{picked_angles[i-1]}」／言語版「{picked_langs[i-1]}」"
+            for i in range(1, 7)
+        ) + "\n\n"
+        "【ランダム条件探索（1件：slot_type='random_seeded'）】\n"
+        f"- ランダム条件: カテゴリ「{rand_seed['category']}」／地域「{rand_seed['region']}」／時代「{rand_seed['era']}」／言語版「{rand_seed['lang']}」\n\n"
+        "【厳守事項】\n"
+        "- 6件の通常探索のうち少なくとも4件は、具体的な年号・場所・人物・経緯・オチがある実話・珍事件・逸話にすること。\n"
+        "- 超定番の頻出雑学（エミュー戦争、テネレの木、シュヴァルの理想宮、ヴェクサシオン、ネイピアの骨、サンベリーナ、肋骨レコード等）や単なる用語・地名紹介は避けること。\n"
+        "- 必ず該当言語版Wikipediaに実在する正確な記事名（`suggested_title`）と、フォールバック用の短い検索語（`search_query`）を両方出すこと。\n"
+        "- 7件すべて異なるカテゴリ・異なる題材にすること。\n"
+        f"- 既出と重複させないこと：{used_sample}\n"
         f"- 直近の配信カテゴリ（なるべく分散）：{recent_cat_str}\n"
-        "- Wiktionaryは使用禁止。必ずWikipediaに実在する正確な記事名（該当言語版）を確認して明記すること。\n\n"
-        "各候補について「区分: normal」「Wikipedia言語コード」「正確な記事名」「日本語版記事名候補（分かれば）」「中心となる面白い出来事・オチの要約（150字）」「地域・時代」を記載してください。"
     )
 
-    # (B) ランダム探索：2件 ＋ ランダム探索＋初期評価緩和：1件（計3件）
-    rand_seeds = []
-    for mode in ("random", "random", "random_relaxed"):
-        rand_seeds.append({
-            "mode": mode,
-            "category": random.choice(CATEGORIES),
-            "region": random.choice(RANDOM_REGIONS),
-            "era": random.choice(RANDOM_ERAS),
-            "lang": random.choice(RANDOM_LANGS),
-            "angle": random.choice(RANDOM_ANGLES),
-        })
+    print("[INFO] Step 1a: Gemini無料枠で探索ターゲット7件（通常6＋乱数条件1）を立案中...")
+    plan = _call_gemini_structured(plan_prompt, SearchPlan, temperature=0.85)
 
-    random_prompt = (
-        "あなたはAIの好みや定番に偏らない珍しい雑学を掘り起こすリサーチャーです。\n"
-        "Google検索を使い、以下で無作為に指定された3つの条件それぞれについて、"
-        "Wikipediaに実在する記事を**1件ずつ（計3件）**探して報告してください。\n\n"
-        f"1. ランダム探索1（区分: random）\n"
-        f"   条件：カテゴリ「{rand_seeds[0]['category']}」／地域「{rand_seeds[0]['region']}」／時代「{rand_seeds[0]['era']}」／言語版「{rand_seeds[0]['lang']}」／切り口「{rand_seeds[0]['angle']}」\n"
-        f"2. ランダム探索2（区分: random）\n"
-        f"   条件：カテゴリ「{rand_seeds[1]['category']}」／地域「{rand_seeds[1]['region']}」／時代「{rand_seeds[1]['era']}」／言語版「{rand_seeds[1]['lang']}」／切り口「{rand_seeds[1]['angle']}」\n"
-        f"3. ランダム探索＋初期評価緩和（区分: random_relaxed）\n"
-        f"   条件：カテゴリ「{rand_seeds[2]['category']}」／地域「{rand_seeds[2]['region']}」／時代「{rand_seeds[2]['era']}」／言語版「{rand_seeds[2]['lang']}」\n"
-        "   ※3件目は一見地味でも背景や経緯を調べると意外な面白さがある題材を歓迎する。\n\n"
-        "【必須条件】\n"
-        "- 全3件、必ずWikipediaに実在する正確な記事名（該当言語版）を確認すること。Wiktionaryは使わない。\n"
-        f"- 既出と重複させないこと：{used_sample}\n\n"
-        "各候補について「区分」「Wikipedia言語コード」「正確な記事名」「日本語版記事名候補（分かれば）」「中心となる面白い事実の要約（150字）」「地域・時代」を記載してください。"
-    )
+    raw_candidates = []
+    seen_urls = set(used_urls)
 
-    research_parts = []
-    try:
-        print("[INFO] Step 1a: 通常探索（6件）をGoogle検索で実行中...")
-        research_parts.append("=== 通常探索6件 ===\n" + _call_gemini_with_search(normal_prompt))
-    except Exception as e:
-        print(f"[WARN] 通常探索エラー: {e}")
+    print("[INFO] Step 1b: Wikipedia公式APIで実在記事と冒頭要約を軽量取得中...")
+    for tgt in plan.targets:
+        lang = tgt.lang.lower().strip()
+        if lang not in ("ja", "en", "fr", "de", "es", "it"):
+            lang = "en"
+        hit = _search_wiki_and_get_intro(lang, tgt.suggested_title.strip(), tgt.search_query.strip(), seen_urls)
+        if hit:
+            seen_urls.add(hit["url"])
+            hit["discovery_mode"] = "normal" if tgt.slot_type == "normal" else "random"
+            raw_candidates.append(hit)
 
-    try:
-        print("[INFO] Step 1b: ランダム探索（2件＋緩和1件）をGoogle検索で実行中...")
-        research_parts.append("=== ランダム探索3件 ===\n" + _call_gemini_with_search(random_prompt))
-    except Exception as e:
-        print(f"[WARN] ランダム探索エラー: {e}")
+    # ランダム探索（残り1件）＋ ランダム探索・初期評価緩和（1件）はWikipediaランダムAPIから直接抽出
+    for mode, relaxed in (("random", False), ("random_relaxed", True)):
+        r_lang = random.choice(["ja", "en"])
+        hit = _fetch_true_random_wiki(r_lang, seen_urls, relaxed=relaxed)
+        if hit:
+            seen_urls.add(hit["url"])
+            hit["discovery_mode"] = mode
+            raw_candidates.append(hit)
 
-    if not research_parts:
-        raise RuntimeError("候補探索のGoogle検索がすべて失敗しました。")
+    # 候補数が極端に少ない場合のみランダムAPIで最大9件まで補充
+    while len(raw_candidates) < 6:
+        hit = _fetch_true_random_wiki(random.choice(["ja", "en"]), seen_urls, relaxed=True)
+        if not hit:
+            break
+        seen_urls.add(hit["url"])
+        hit["discovery_mode"] = "random_relaxed"
+        raw_candidates.append(hit)
 
-    combined_research = "\n\n".join(research_parts)
+    if len(raw_candidates) < 3:
+        raise RuntimeError("Wikipedia公式APIから有効な候補を3件以上取得できませんでした。")
+
+    raw_candidates = raw_candidates[:9]
+    for idx, c in enumerate(raw_candidates, 1):
+        c["candidate_id"] = idx
+
+    # Step 2: 実在記事の冒頭要約（最大9件）を4軸10点満点で一括評価
+    cand_lines = []
+    for c in raw_candidates:
+        cand_lines.append(
+            f"[ID:{c['candidate_id']}] ({c['lang']} / {c['discovery_mode']}) {c['wiki_title']}\n"
+            f"冒頭要約: {c['extract'][:360]}"
+        )
 
     score_prompt = (
-        "以下の調査メモから最大9件（重複は統合）のWikipedia雑学候補を抽出し、\n"
-        "各候補を4項目（各10点満点）で厳正かつ差がつくように採点してください。\n\n"
-        "【4軸評価基準（各0.0〜10.0点）】\n"
+        "あなたは雑学新聞の編集デスクです。以下はWikipediaに実在する記事の冒頭要約（最大9件）です。\n"
+        "全件について、4項目（各0.0〜10.0点）で厳正かつメリハリをつけて採点してください。\n\n"
+        "【4軸評価基準（各10点満点）】\n"
         "- surprise_10（重み35%）: 意外性・奇妙さ・驚き（常識とのギャップ、初見の衝撃）\n"
-        "- fun_10（重み25%）: 題材・エピソードそのものの面白さ（人に話したくなる度合い）\n"
-        "- rarity_10（重み20%）: 珍しさ・知名度の低さ（有名すぎる定番雑学は大きく減点）\n"
-        "- depth_10（重み20%）: 背景・経緯・結果・オチの充実度（単なる施設・用語説明は低評価）\n\n"
+        "- fun_10（重み25%）: 題材・エピソードそのものの面白さ（他人に話したくなる度合い）\n"
+        "- rarity_10（重み20%）: 珍しさ・知名度の低さ（一般常識・定番雑学は大きく減点）\n"
+        "- depth_10（重み20%）: 背景・経緯・説明内容の充実度（単なる施設・地名・用語定義は低く）\n\n"
         "【厳守事項】\n"
         "- 日本語版Wikipediaの有無・画像の有無・作りやすさで評価点を変えないこと。\n"
         "- カテゴリは必ず以下の15種から中心内容に最も合う1つを選ぶこと：\n"
         + " / ".join(CATEGORIES) + "\n\n"
-        "【調査メモ】\n" + combined_research
+        + "\n\n".join(cand_lines)
     )
 
-    print("[INFO] Step 2: 候補（最大9件）を4軸10点満点→100点換算で評価中...")
-    pool = _call_gemini_structured(score_prompt, CandidatePool, temperature=0.2)
+    print(f"[INFO] Step 2: 実在候補 {len(raw_candidates)}件を4軸10点満点→100点換算で評価中...")
+    time.sleep(3)
+    scoring = _call_gemini_structured(score_prompt, ScoringPool, temperature=0.2)
 
-    candidates = []
-    seen_keys = set()
-    for c in pool.candidates[:9]:
-        key = (c.lang.lower().strip(), c.wiki_title.strip().lower())
-        if key in seen_keys:
+    score_map = {s.candidate_id: s for s in scoring.scores}
+    evaluated = []
+    for c in raw_candidates:
+        s = score_map.get(c["candidate_id"])
+        if not s:
             continue
-        seen_keys.add(key)
-
         total_100 = round(
-            c.surprise_10 * 3.5 + c.fun_10 * 2.5 + c.rarity_10 * 2.0 + c.depth_10 * 2.0, 2
+            s.surprise_10 * 3.5 + s.fun_10 * 2.5 + s.rarity_10 * 2.0 + s.depth_10 * 2.0, 2
         )
-        cat = c.category if c.category in CATEGORIES else "奇妙な事物・珍現象"
-        candidates.append({
-            "candidate_id": len(candidates) + 1,
-            "discovery_mode": c.discovery_mode,
-            "lang": c.lang.lower().strip() or "ja",
-            "wiki_title": c.wiki_title.strip(),
-            "ja_title_hint": c.ja_title_hint.strip(),
-            "summary_ja": c.summary_ja,
+        cat = s.category if s.category in CATEGORIES else "奇妙な事物・珍現象"
+        item = dict(c)
+        item.update({
             "category": cat,
-            "region": c.region.strip() or "不明",
-            "era": c.era.strip() or "不明",
-            "is_true_story": c.is_true_story,
+            "region": s.region.strip() or "不明",
+            "era": s.era.strip() or "不明",
+            "is_true_story": s.is_true_story,
             "total_score": total_100,
         })
+        evaluated.append(item)
 
-    print(f"[INFO] 初期評価完了: {len(candidates)}件")
-    return candidates
+    print(f"[INFO] 初期評価完了: {len(evaluated)}件")
+    return evaluated
 
 
 # ==========================================
-# Step 3: 確定予定3題のみ詳細調査（Wikipedia本文・Q-ID・日本語版確認・実画像＆クレジット）
+# Step 3: 確定予定3題のみ詳細調査（日本語版優先・Q-ID重複照合・実画像＆クレジット）
 # ==========================================
 def _clean_html_text(raw: str) -> str:
     if not raw:
@@ -254,7 +396,6 @@ def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
 
 
 def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None:
-    """Wikimedia Commons / Wikipedia の imageinfo からURL・解像度・撮影者・ライセンスを取得"""
     for api_base in ("https://commons.wikimedia.org/w/api.php", f"https://{lang}.wikipedia.org/w/api.php"):
         try:
             resp = requests.get(
@@ -302,7 +443,6 @@ def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None
 
 
 def _find_best_article_image(lang: str, title: str, page_obj: dict) -> dict | None:
-    """1) pageimage を優先確認 → 2) 不適なら記事内の images から実写真を探索"""
     page_image_name = page_obj.get("pageimage")
     thumb_obj = page_obj.get("thumbnail", {})
 
@@ -314,7 +454,6 @@ def _find_best_article_image(lang: str, title: str, page_obj: dict) -> dict | No
             return credit
         return {"url": thumb_obj["source"], "artist": "", "license": "", "file_title": page_image_name}
 
-    # 記事内画像リストから実写真を探す（最大5枚までチェック）
     try:
         resp = requests.get(
             f"https://{lang}.wikipedia.org/w/api.php",
@@ -338,7 +477,6 @@ def _find_best_article_image(lang: str, title: str, page_obj: dict) -> dict | No
                     img_titles.append(t)
 
         for t in img_titles[:5]:
-            # ファイル名の言語プレフィックス（ファイル: 等）を File: に正規化
             clean_name = t.split(":", 1)[-1]
             credit = _fetch_image_credit_from_filename(lang, f"File:{clean_name}")
             if credit:
@@ -351,11 +489,9 @@ def _find_best_article_image(lang: str, title: str, page_obj: dict) -> dict | No
 
 
 def _fetch_wiki_article(lang: str, title: str) -> dict | None:
-    """本文（最大7000字）・URL・Q-ID・pageimage・日本語版langlinkを1回で取得"""
-    api_url = f"https://{lang}.wikipedia.org/w/api.php"
     try:
         resp = requests.get(
-            api_url,
+            f"https://{lang}.wikipedia.org/w/api.php",
             params={
                 "action": "query",
                 "format": "json",
@@ -393,45 +529,19 @@ def _fetch_wiki_article(lang: str, title: str) -> dict | None:
                 "raw_page": page,
             }
     except Exception as e:
-        print(f"[WARN] Wikipedia取得失敗 ({lang}:{title}): {e}")
-    return None
-
-
-def _search_wiki_title(lang: str, query: str) -> str | None:
-    if not query:
-        return None
-    try:
-        resp = requests.get(
-            f"https://{lang}.wikipedia.org/w/api.php",
-            params={"action": "query", "format": "json", "list": "search", "srsearch": query, "srlimit": 1},
-            headers=HEADERS,
-            timeout=12,
-        )
-        resp.raise_for_status()
-        hits = resp.json().get("query", {}).get("search", [])
-        if hits:
-            return hits[0]["title"]
-    except Exception:
-        pass
+        print(f"[WARN] Wikipedia詳細取得失敗 ({lang}:{title}): {e}")
     return None
 
 
 def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set) -> dict | None:
-    """採用予定候補の詳細調査（日本語版優先確認・Q-ID重複照合・本文確認・実画像＆クレジット取得）"""
     lang = cand["lang"]
     title = cand["wiki_title"]
 
     article = _fetch_wiki_article(lang, title)
-    time.sleep(0.8)
-    if not article:
-        resolved = _search_wiki_title(lang, title)
-        if resolved:
-            article = _fetch_wiki_article(lang, resolved)
-            time.sleep(0.8)
+    time.sleep(0.7)
     if not article:
         return None
 
-    # Q-ID による同一題材重複防止
     qid = article.get("qid", "")
     if qid and qid in used_qids:
         print(f"[INFO] Q-ID重複により除外: {title} ({qid})")
@@ -440,26 +550,22 @@ def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set) -> d
     effective = article
     secondary_article = None
 
-    # 外国語版の場合、日本語版の存在確認を必須実施（第3-5項）
-    if lang != "ja":
-        ja_candidate_title = article.get("ja_title") or cand.get("ja_title_hint")
-        if ja_candidate_title:
-            ja_art = _fetch_wiki_article("ja", ja_candidate_title)
-            time.sleep(0.8)
-            # Q-IDが一致（またはlanglinks由来）かつ十分な本文があれば日本語版を優先採用
-            if ja_art and len(ja_art["extract"]) >= 300:
-                if not qid or not ja_art.get("qid") or ja_art["qid"] == qid:
-                    print(f"[INFO] 日本語版Wikipediaを確認・優先採用: {title} -> {ja_art['title']}")
-                    secondary_article = article
-                    effective = ja_art
-                    qid = ja_art.get("qid") or qid
+    # 外国語版の場合、日本語版の存在確認を優先（第3-5項）
+    if lang != "ja" and article.get("ja_title"):
+        ja_art = _fetch_wiki_article("ja", article["ja_title"])
+        time.sleep(0.7)
+        if ja_art and len(ja_art["extract"]) >= 300:
+            if not qid or not ja_art.get("qid") or ja_art["qid"] == qid:
+                print(f"[INFO] 日本語版Wikipediaを確認・優先採用: {title} -> {ja_art['title']}")
+                secondary_article = article
+                effective = ja_art
+                qid = ja_art.get("qid") or qid
 
     if not effective["url"] or effective["url"] in used_urls:
         return None
     if len(effective["extract"]) < 260:
         return None
 
-    # 実画像探索（優先記事 → 見つからなければ外国語元記事も確認）
     img_info = _find_best_article_image(effective["lang"], effective["title"], effective["raw_page"])
     if not img_info and secondary_article:
         img_info = _find_best_article_image(secondary_article["lang"], secondary_article["title"], secondary_article["raw_page"])
@@ -482,62 +588,33 @@ def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set) -> d
 
 
 def _fallback_random_wiki_candidates(used_urls: set, used_qids: set, needed: int, used_cats: set) -> list[dict]:
-    """万が一9件の候補集合から3件確定できなかった場合の安全網（配信停止防止）"""
     print(f"[WARN] 候補不足のためWikipediaランダムAPIから安全網補完を実行（必要数: {needed}）")
     results = []
-    for lang in ("ja", "en"):
+    local_urls = set(used_urls)
+    for _ in range(10):
         if len(results) >= needed:
             break
-        for _ in range(5):
-            if len(results) >= needed:
-                break
-            try:
-                resp = requests.get(
-                    f"https://{lang}.wikipedia.org/w/api.php",
-                    params={
-                        "action": "query", "format": "json", "generator": "random",
-                        "grnnamespace": 0, "grnlimit": 15,
-                        "prop": "pageimages|extracts|info|pageprops",
-                        "pithumbsize": 900, "explaintext": 1, "exintro": 1,
-                        "inprop": "url", "ppprop": "wikibase_item",
-                    },
-                    headers=HEADERS,
-                    timeout=15,
-                )
-                resp.raise_for_status()
-                pages = resp.json().get("query", {}).get("pages", {})
-                for _, p in pages.items():
-                    t = p.get("title", "")
-                    u = p.get("fullurl", "")
-                    ex = (p.get("extract") or "").strip()
-                    if not t or not u or u in used_urls or len(ex) < 180:
-                        continue
-                    if any(ng in t.lower() for ng in ("一覧", "曖昧さ回避", "list of ")):
-                        continue
-                    cand = {
-                        "candidate_id": 90 + len(results),
-                        "discovery_mode": "fallback",
-                        "lang": lang,
-                        "wiki_title": t,
-                        "ja_title_hint": "",
-                        "summary_ja": ex[:160],
-                        "category": next((c for c in CATEGORIES if c not in used_cats), "奇妙な事物・珍現象"),
-                        "region": "不明",
-                        "era": "不明",
-                        "is_true_story": False,
-                        "total_score": 50.0,
-                    }
-                    verified = verify_and_enrich_candidate(cand, used_urls, used_qids)
-                    if verified:
-                        verified["selection_slot"] = "安全網補完"
-                        results.append(verified)
-                        used_cats.add(verified["category"])
-                        used_urls.add(verified["effective_url"])
-                        if len(results) >= needed:
-                            break
-            except Exception:
-                pass
-            time.sleep(1.2)
+        hit = _fetch_true_random_wiki(random.choice(["ja", "en"]), local_urls, relaxed=True)
+        if not hit:
+            continue
+        local_urls.add(hit["url"])
+        cand = {
+            "candidate_id": 90 + len(results),
+            "discovery_mode": "fallback",
+            "lang": hit["lang"],
+            "wiki_title": hit["wiki_title"],
+            "category": next((c for c in CATEGORIES if c not in used_cats), "奇妙な事物・珍現象"),
+            "region": "不明",
+            "era": "不明",
+            "is_true_story": False,
+            "total_score": 50.0,
+        }
+        verified = verify_and_enrich_candidate(cand, used_urls, used_qids)
+        if verified:
+            verified["selection_slot"] = "安全網補完"
+            results.append(verified)
+            used_cats.add(verified["category"])
+            used_urls.add(verified["effective_url"])
     return results
 
 
@@ -547,7 +624,7 @@ def select_and_verify_three(
     used_qids: set,
     recent_categories: list[str]
 ) -> list[dict]:
-    """上位2題＋Python乱数1題を選定（異なる3カテゴリ・原則2題以上実話・地域偏り回避・不適格時は代替補充）"""
+    """上位2題＋Python乱数1題を選定し、確定予定3題のみ詳細調査（不適格時は残り候補から代替補充）"""
     recent_set = set(recent_categories[-9:])
     pool = sorted(
         candidates,
@@ -594,7 +671,6 @@ def select_and_verify_three(
         need_true = sum(1 for v in verified if v["is_true_story"]) < 2
         same_region = used_regions[0] if (len(used_regions) == 2 and used_regions[0] == used_regions[1]) else None
 
-        # 条件を段階的に満たす適格プールを構築
         filter_tiers = [
             lambda c: c["category"] not in used_cats and (not need_true or c["is_true_story"]) and (not same_region or c["region"] != same_region),
             lambda c: c["category"] not in used_cats and (not need_true or c["is_true_story"]),
@@ -612,7 +688,6 @@ def select_and_verify_three(
         picked = random.choice(eligible)
         _try_verify(picked, "ランダム枠")
 
-    # 万が一3件未満なら安全網補完
     if len(verified) < 3:
         verified.extend(_fallback_random_wiki_candidates(local_urls, local_qids, 3 - len(verified), used_cats))
 
