@@ -27,10 +27,11 @@ def _format_source_lines(cand: dict) -> tuple[str, str]:
     parts = []
     if cand.get("image_artist"):
         parts.append(cand["image_artist"])
-    parts.append("Wikimedia Commons")
+    parts.append(cand.get("image_source_site") or "Wikimedia Commons")
     if cand.get("image_license"):
         parts.append(cand["image_license"])
-    img_line = "画像 " + " / ".join(parts)
+    prefix = "参考画像 " if cand.get("is_external_image") else "画像 "
+    img_line = prefix + " / ".join(parts)
     return wiki_line, img_line
 
 
@@ -89,7 +90,6 @@ def render_png_from_data(render_data: dict, out_path: str):
         page = browser.new_page(viewport={"width": 1800, "height": 2800}, device_scale_factor=1)
         page.set_content(html_out, wait_until="networkidle")
         page.evaluate("document.fonts.ready")
-        # すべての画像ロード完了を待機
         page.evaluate("""
         () => Promise.all(
             Array.from(document.images).map(img =>
@@ -98,13 +98,15 @@ def render_png_from_data(render_data: dict, out_path: str):
         )
         """)
 
-        # Auto-Layout：出力ごとに縦横比・上段下端揃え・下段回り込み幅・見出し1行化・右下サイズを自動最適化
         layout_stats = page.evaluate("""
         () => {
             const root = document.documentElement;
             const pageEl = document.querySelector('.newspaper-page');
             const topLeft = document.querySelector('.top-left-col');
             const topRight = document.querySelector('.top-right-content');
+            const topImg = document.querySelector('.top-fig img');
+            const topHeader = document.querySelector('.top-left-col .article-header');
+            const topCap = document.querySelector('.top-fig .caption');
 
             function fitTitles() {
                 document.querySelectorAll('.article-title').forEach(el => {
@@ -112,7 +114,6 @@ def render_png_from_data(render_data: dict, out_path: str):
                     const baseFs = isTop ? 46 : 40;
                     const minFs = isTop ? 34 : 30;
                     el.style.fontSize = baseFs + 'px';
-                    // 1行に収まるなら最適サイズを探索（長文は2行許容）
                     const textLen = el.textContent.trim().length;
                     if (textLen <= 16) {
                         for (let fs = baseFs; fs >= minFs; fs -= 1) {
@@ -125,10 +126,14 @@ def render_png_from_data(render_data: dict, out_path: str):
             }
 
             function optimizeTopRow() {
-                // 画像を切り抜かず、左カラム幅（40%〜58%）を探索して左右の下端ズレを最小化
+                // リセット
+                topImg.style.height = 'auto';
+                topImg.classList.remove('auto-crop');
+
+                // 1) まず切り抜きなしで左幅 42%〜56% を探索して左右下端のズレを最小化
                 let bestPct = 50;
                 let bestDiff = Infinity;
-                for (let pct = 40; pct <= 58; pct += 2) {
+                for (let pct = 42; pct <= 56; pct += 2) {
                     root.style.setProperty('--top-left-pct', pct + '%');
                     fitTitles();
                     const leftH = topLeft.getBoundingClientRect().height;
@@ -141,7 +146,26 @@ def render_png_from_data(render_data: dict, out_path: str):
                 }
                 root.style.setProperty('--top-left-pct', bestPct + '%');
                 fitTitles();
-                return { bestPct, bestDiff: Math.round(bestDiff) };
+
+                // 2) それでも左側（写真）が右側本文より 45px 以上飛び出す場合（縦長写真等）は、
+                //    右側本文の下端に合わせて写真を自然トリミングし、右側の巨大な余白を根絶
+                const leftH = topLeft.getBoundingClientRect().height;
+                const rightH = topRight.getBoundingClientRect().height;
+                let cropped = false;
+                if (leftH - rightH > 45) {
+                    root.style.setProperty('--top-left-pct', '50%');
+                    fitTitles();
+                    const updatedRightH = topRight.getBoundingClientRect().height;
+                    const headerH = topHeader.getBoundingClientRect().height + 10;
+                    const capH = topCap.getBoundingClientRect().height + 6;
+                    const targetImgH = Math.max(280, Math.round(updatedRightH - headerH - capH));
+                    topImg.style.height = targetImgH + 'px';
+                    topImg.classList.add('auto-crop');
+                    cropped = true;
+                    bestPct = 50;
+                }
+                const finalDiff = Math.round(Math.abs(topLeft.getBoundingClientRect().height - topRight.getBoundingClientRect().height));
+                return { bestPct, bestDiff: finalDiff, cropped };
             }
 
             function optimizeBottomRow() {
@@ -151,12 +175,23 @@ def render_png_from_data(render_data: dict, out_path: str):
                     article.classList.add('mode-a');
 
                     const img = article.querySelector('.fig-left img');
+                    img.style.height = 'auto';
+                    img.classList.remove('auto-crop');
+
                     const aspect = (img && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 1.33;
-                    // 画像の縦横比に応じて自然な回り込み幅を決定（縦長は細く、横長はやや広く）
                     let figPct = 44;
-                    if (aspect < 0.85) figPct = 35;
-                    else if (aspect < 1.1) figPct = 40;
-                    else if (aspect > 1.55) figPct = 48;
+                    if (aspect < 0.85) {
+                        figPct = 38;
+                        // 極端に縦長な写真は高さを抑えて回り込みバランスを維持
+                        img.style.height = '260px';
+                        img.classList.add('auto-crop');
+                    } else if (aspect < 1.1) {
+                        figPct = 41;
+                    } else if (aspect > 1.7) {
+                        figPct = 47;
+                        img.style.height = '210px';
+                        img.classList.add('auto-crop');
+                    }
                     article.style.setProperty('--fig-w', figPct + '%');
 
                     const style = window.getComputedStyle(article);
@@ -168,7 +203,6 @@ def render_png_from_data(render_data: dict, out_path: str):
                     const kfWidth = kfEl ? kfEl.offsetWidth : 84;
                     const available = boxWidth - imgWidth - kfWidth - 26;
 
-                    // 有効本文幅が全角8字未満のときのみ方式Cへ切替
                     if (available < bodyFs * 8.0) {
                         article.classList.remove('mode-a');
                         article.classList.add('mode-c');
@@ -176,11 +210,9 @@ def render_png_from_data(render_data: dict, out_path: str):
                 });
             }
 
-            // 1. 全体の縦横比（目標：約 2:3 ＝ 1.44〜1.56）に最も近いページ幅を探索
+            // 1. 縦横比 2:3（約1.50）に最も近いページ幅を探索
             let bestWidth = 1480;
             let bestRatioErr = Infinity;
-            let topInfo = { bestPct: 50, bestDiff: 0 };
-
             for (const w of [1400, 1440, 1480, 1520, 1560]) {
                 root.style.setProperty('--page-width', w + 'px');
                 optimizeTopRow();
@@ -193,10 +225,10 @@ def render_png_from_data(render_data: dict, out_path: str):
                 }
             }
             root.style.setProperty('--page-width', bestWidth + 'px');
-            topInfo = optimizeTopRow();
+            const topInfo = optimizeTopRow();
             optimizeBottomRow();
 
-            // 2. 左下出典欄の高さが全体の12.5%を超えたら縮小
+            // 2. 左下出典欄の高さ上限（全体の12.5%）制御
             const sourcesEl = document.querySelector('.sources-box');
             if (sourcesEl) {
                 for (let sfs = 15.5; sfs >= 12.5; sfs -= 0.5) {
@@ -205,7 +237,7 @@ def render_png_from_data(render_data: dict, out_path: str):
                 }
             }
 
-            // 3. 右下「明日の雑学3選」：3行すべてが1行で収まる最大フォントサイズ（24〜44px）へ自動拡大
+            // 3. 右下「明日の雑学3選」フォントサイズ最大化
             const previewItems = Array.from(document.querySelectorAll('.preview-item'));
             let finalPreviewFs = 32;
             if (previewItems.length) {
@@ -225,6 +257,7 @@ def render_png_from_data(render_data: dict, out_path: str):
                 ratio: +(pageEl.offsetHeight / pageEl.offsetWidth).toFixed(2),
                 topLeftPct: topInfo.bestPct,
                 topDiffPx: topInfo.bestDiff,
+                topCropped: topInfo.cropped,
                 previewFs: finalPreviewFs
             };
         }
