@@ -18,13 +18,16 @@ MIN_MINI_CHARS = 90
 MAX_CHAR_DIFF = 90
 MAX_TOP_CAPTION_LEN = 22
 MAX_BOTTOM_CAPTION_LEN = 15
-HEADERS = {"User-Agent": "TriviaMorningBot/7.0 (https://github.com/Yokk72/trivia-bot; bot)"}
+HEADERS = {"User-Agent": "TriviaMorningBot/7.2 (https://github.com/Yokk72/trivia-bot; bot)"}
 
+# 添付参考画像準拠：平面的・シンプル・細い均一輪郭線・パステル無地背景・主役1〜3点の図解風スポットイラスト
 ILLUSTRATION_STYLE_SUFFIX = (
-    ", charming flat editorial illustration in a warm pastel vintage picture-book style, "
-    "soft muted cream and sage and terracotta color palette matching an ivory newspaper page, "
-    "clean simple shapes, gentle paper texture, centered composition with generous margins, "
-    "strictly no text, no letters, no numbers, no watermark, no speech bubbles"
+    ", minimalist 2D flat vector spot illustration in a clean Japanese informational graphic style, "
+    "simple crisp geometric shapes with thin uniform dark-brown outlines, flat solid muted pastel fills, "
+    "single soft solid pastel background with a simple flat horizontal ground strip at the bottom, "
+    "only 1 to 3 iconic main objects drawn large and clearly in the center with generous empty space, "
+    "strictly flat 2D, no 3D shading, no realism, no heavy texture, no cluttered crowds, no complex background, "
+    "strictly no text, no letters, no numbers, no watermark"
 )
 
 
@@ -46,7 +49,7 @@ class ArticleDraft(BaseModel):
     keyfact_col2: str = Field(description="縦書き左列（7〜10文字・漢数字原則）。大見出し・小見出しと語句重複禁止")
     intro_paragraphs: list[ParagraphBlock] = Field(
         min_length=2, max_length=2,
-        description="前半本文（必ず2段落・各110〜130文字・計220〜260文字）"
+        description="前半本文（必ず2段落・各110〜130文字・計220〜260文字。親記事補足がある場合は第1段落で対象物の正体をわかりやすく解説すること）"
     )
     subhead: str = Field(
         min_length=4, max_length=18,
@@ -58,15 +61,18 @@ class ArticleDraft(BaseModel):
     )
     image_matches_article: bool = Field(
         description=(
-            "Wikipedia記事本体の実画像がある場合は原則 true（明らかな出版社ロゴ・無関係画像・別物のみ false）。"
+            "Wikipedia記事本体の実画像や視覚検閲済みの関連実画像がある場合は原則 true（明らかな出版社ロゴ・無関係画像のみ false）。"
             "画像未取得の場合のみ false にする"
         )
     )
     illustration_prompt_en: str = Field(
         default="",
         description=(
-            "image_matches_article が false の場合に必須。記事の核心となる情景や対象物を具体的に描写する英語プロンプト"
-            "（20〜45語・文字や数字を描かない純粋な視覚描写）。実画像が true の場合は空文字"
+            "image_matches_article が false の場合に必須。群衆や複雑な風景は絶対に避け、記事の中心となる『象徴的なモノ・対象物』を"
+            "1〜3個だけ大きくシンプルに配置する簡潔な英語描写（15〜35語・文字や数字なし）。"
+            "例: 'A cute chubby-cheeked cloth doll with yarn hair and a small paper tag sitting on a simple beige shelf, soft mint green background'"
+            "／ 'A glass funnel dripping a single black drop into a beaker next to a small camera on a table, soft sage green background'。"
+            "実画像が true の場合は空文字"
         )
     )
     caption: str = Field(
@@ -79,11 +85,11 @@ class ArticleDraft(BaseModel):
 
 
 class MiniTriviaDraft(BaseModel):
-    title: str = Field(description="ちょこっと雑学の見出し（7〜13文字）")
+    title: str = Field(description="ちょこっと雑学の見出し（7〜13文字）。資料の事実・媒体種別と完全に一致させること")
     text: str = Field(
         description=(
             "読み応えのあるミニ解説（必ず110〜150文字・2〜3文、だ・である調、最低でも95文字以上）。"
-            "1行の別名紹介だけで終わらせず、由来・具体的な仕組みや特徴・意外な事実まで資料に基づいて盛り込むこと。"
+            "単なる概要紹介や『独特な世界観が特徴』のような感想文は禁止。必ず『へぇ〜』と驚く具体的な由来・仕組み・意外なオチで締めること。"
             "西暦・年代・数量は半角アラビア数字を使うこと"
         )
     )
@@ -94,12 +100,12 @@ class MiniTriviaDraft(BaseModel):
         )
     )
     image_caption: str = Field(
-        description="画像の短い説明（括弧なしで6〜10文字・半角数字・体言止め）"
+        description="画像の短い説明（括弧なしで6〜10文字・半角数字・体言止め。見出し・本文の用語と矛盾させないこと）"
     )
     illustration_prompt_en: str = Field(
         default="",
         description=(
-            "image_matches_article が false の場合に必須。豆知識の主題をひと目で伝える英語イラストプロンプト（15〜35語・文字なし）。"
+            "image_matches_article が false の場合に必須。豆知識の主役オブジェクト1〜2個だけを簡潔に描く英語プロンプト（12〜30語・文字や群衆なし）。"
             "true なら空文字"
         )
     )
@@ -146,14 +152,14 @@ def _download_image_part(url: str) -> types.Part | None:
 
 
 def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> str:
-    """Cloudflare Workers AI (FLUX.1 [schnell]) 無料枠でフラット風イラストを生成し Data URI で返す"""
+    """Cloudflare Workers AI (FLUX.1 [schnell]) 無料枠で平面的なシンプル図解イラストを生成し Data URI で返す"""
     account_id = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
     api_token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
     if not account_id or not api_token:
         print("[WARN] CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN が未設定のためAIイラスト生成をスキップします", flush=True)
         return ""
 
-    base_prompt = (prompt_en or "").strip() or f"A simple visual scene representing {fallback_subject}"
+    base_prompt = (prompt_en or "").strip() or f"A single simple iconic object representing {fallback_subject} centered on a soft pastel background"
     full_prompt = (base_prompt + ILLUSTRATION_STYLE_SUFFIX)[:1900]
     url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{CF_FLUX_MODEL}"
     headers = {"Authorization": f"Bearer {api_token}", "Content-Type": "application/json"}
@@ -231,24 +237,28 @@ def generate_bundle_with_gemini(
 
     prompt_header = (
         "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の編集長兼アートディレクターです。\n"
-        "提供するWikipedia本文資料と、添付する実画像をもとに、正確で読み応えのある新聞原稿を作成してください。\n\n"
+        "提供するWikipedia本文資料（および親記事の補足資料）と、添付する実画像をもとに、正確で読み応えのある新聞原稿を作成してください。\n\n"
         "【厳守ルール】\n"
-        "1. **【事実厳守・創作禁止】** 提供されたWikipedia本文資料に記載のない事実・年号・心情推測は一切書かないこと。\n"
-        "2. **【面白い仮説・異説は歓迎】** 本文資料に「〜とも言われている」「〜という説がある」「〜と伝わる」といった面白い仮説や伝承が書かれている場合は、確実性を明示したうえで積極的に取り入れてよい。\n"
-        "3. **【数字表記（誤記防止）】** 本文中の西暦・年代・数量（例：`1940年代`、`1960年代`、`900キロ`、`15人`）は**必ず半角アラビア数字**を使うこと（×一四年代・二〇〇九年）。縦書きキーファクト（`keyfact_col1/col2`）のみ漢数字を原則とする。\n"
-        "4. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
-        "5. **【本編の文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
+        "1. **【事実厳守・創作禁止】** 提供された資料に記載のない事実・年号・心情推測は一切書かないこと。\n"
+        "2. **【親記事補足がある場合の構成（重要）】** 記事に『前提対象（親記事）の補足資料』が付いている場合（例：『キャベツ畑暴動』に対する『キャベツ畑人形』）、"
+        "**必ず第1段落の中で『そもそも中心対象（例：キャベツ畑人形）とは何なのか・なぜ人気だったのか』を補足資料に基づきわかりやすく説明したうえで**、事件や騒動の経緯へ展開すること。\n"
+        "3. **【面白い仮説・異説は歓迎】** 資料に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある場合は、確実性を明示して取り入れてよい。\n"
+        "4. **【数字表記（誤記防止）】** 本文中の西暦・年代・数量（例：`1940年代`、`1983年`、`2000万リットル`）は**必ず半角アラビア数字**を使うこと。縦書きキーファクトのみ漢数字を原則とする。\n"
+        "5. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
+        "6. **【本編の文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
         "   - `intro_paragraphs`: 2段落合計で220〜250文字（1段落110〜130文字）\n"
         "   - `detail_paragraphs`: 1〜2段落合計で190〜220文字\n"
-        "6. **【ちょこっと雑学の文字数（超重要）】** `mini_trivia.text` は必ず**110〜150文字（2〜3文・最低でも95文字以上）**で書くこと。\n"
-        "   - 1文だけの別名紹介や定義で終わらせず、由来・具体的な仕組みや特徴・意外な背景まで資料に基づいてしっかりまとめること。\n"
-        "7. **【実画像の優先採用＆AIイラスト用プロンプト】**\n"
-        "   - **Wikipedia記事本体や関連実写真がある場合は、実写真を活かすため原則 `image_matches_article = true` にすること**。\n"
-        "   - 明確に記事と無関係な画像・単なる出版社ロゴ・別作品・画像未取得の場合**のみ** `image_matches_article = false` とし、`illustration_prompt_en` に主題が一目で伝わる具体的な英語の場面描写（20〜45語・文字や数字なし）を書くこと。\n"
-        "8. **【1行キャプション厳守】**\n"
+        "7. **【ちょこっと雑学の品質と文字数（超重要）】** `mini_trivia.text` は必ず**110〜150文字（2〜3文・最低95文字以上）**で書くこと。\n"
+        "   - 単なる作品紹介や『独特な世界観が特徴』のような感想文で終わらせず、**必ず『へぇ〜』と驚く具体的な由来・仕組み・意外なオチ**で締めること。\n"
+        "   - 見出し・本文・画像キャプションで媒体名（小説／映画等）や用語を絶対に矛盾させないこと。\n"
+        "8. **【実画像の優先採用＆平面的シンプルイラストのプロンプト】**\n"
+        "   - Wikipedia記事本体や視覚検閲済みの関連実画像がある場合は、原則 `image_matches_article = true` にすること。\n"
+        "   - 画像未取得、または明らかなロゴ・無関係画像の場合のみ `image_matches_article = false` にし、`illustration_prompt_en` を書くこと。\n"
+        "   - **イラスト構図の絶対ルール**：群衆・暴動・街並みなどのごちゃごちゃした場面は絶対に描かないこと。代わりに**『記事の中心となるモノ・象徴物（親記事補足があればその対象物）』を1〜3個だけ、簡素な平面的図解アイコンのように中央へ大きく描く英語描写**にすること（例：ビール瓶2本とジョッキ1つ、漏斗とカメラ、1体の特徴的な布製人形、灯台のある小さな島など）。\n"
+        "9. **【1行キャプション厳守】**\n"
         "   - 本編01は**20文字以内**、本編02・03は**14文字以内**、ちょこっと雑学の `image_caption` は括弧なしで**6〜10文字**。\n"
-        "   - 数字は必ず半角アラビア数字（例: `1961年`）、本文に出ない人名は入れず体言止め。AIイラスト（`image_matches_article=false`）時のみ本編末尾に`（イラスト）`を付ける。\n"
-        "9. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
+        "   - 数字は半角アラビア数字、本文に出ない人名は入れず体言止め。AIイラスト時のみ本編末尾に`（イラスト）`を付ける。\n"
+        "10. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
     )
 
     contents: list = [prompt_header]
@@ -261,6 +271,7 @@ def generate_bundle_with_gemini(
         img_part = _download_image_part(c.get("image_url", "")) if has_url else None
         main_dl_flags.append(img_part is not None)
 
+        focus_hint = f"（特に『{c['subject_focus_ja']}』そのものを1〜2点の簡素な平面オブジェクトとして大きく描くこと）" if c.get("subject_focus_ja") else ""
         if img_part:
             if c.get("image_source_kind") == "related":
                 img_status = "事前視覚チェック済みの関連実画像を添付（原則trueとしてそのまま採用し、内容に沿ってcaptionを書くこと）"
@@ -269,7 +280,15 @@ def generate_bundle_with_gemini(
         elif has_url:
             img_status = "実画像URLを取得済み（プレビューDL一時スキップ。原則 image_matches_article=true とし、ファイル名・メタ説明と本文から正確なcaptionを書くこと）"
         else:
-            img_status = "実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主題を表す英語の挿絵プロンプトを書くこと）"
+            img_status = f"実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主役のモノ1〜3個だけを簡素な2D平面図解で描く英語プロンプトを書くこと{focus_hint}）"
+
+        parent_block = ""
+        if c.get("parent_context_extract"):
+            parent_block = (
+                f"【前提対象（親記事）の補足資料：{c.get('parent_context_title', '')}】\n"
+                f"※第1段落で『{c.get('subject_focus_ja', c.get('parent_context_title', ''))}』とはそもそも何かを必ず解説すること。\n"
+                f"{c['parent_context_extract']}\n"
+            )
 
         block = (
             f"=== 本編記事0{idx}（candidate_id: {c['candidate_id']} / キャプション上限: {cap_limit}） ===\n"
@@ -279,6 +298,7 @@ def generate_bundle_with_gemini(
             f"画像状況: {img_status}\n"
             f"画像ファイル名: {c.get('image_file_title', '')}\n"
             f"画像メタ説明: {c.get('image_description', '')}\n"
+            f"{parent_block}"
             f"本文資料:\n{c['full_text']}\n"
         )
         contents.append(block)
@@ -297,10 +317,10 @@ def generate_bundle_with_gemini(
         elif mini_has_url:
             mini_img_status = "実画像URLを取得済み（プレビューDL一時スキップ。原則 image_matches_article=true とし、ファイル名・メタ説明に沿ってimage_captionを書くこと）"
         else:
-            mini_img_status = "実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主題を表す英語の挿絵プロンプトを書くこと）"
+            mini_img_status = "実画像なし（必ず image_matches_article=false とし、illustration_prompt_en に主役のモノ1〜2個だけを簡素な2D平面図解で描く英語プロンプトを書くこと）"
 
         contents.append(
-            f"=== ちょこっと雑学（mini_trivia：必ず110〜150文字・2〜3文で充実したミニ解説を書くこと） ===\n"
+            f"=== ちょこっと雑学（mini_trivia：必ず110〜150文字・2〜3文で、明確なオチ・意外な事実を入れて書くこと） ===\n"
             f"記事名: {mini_candidate['effective_title']}\n"
             f"画像状況: {mini_img_status}\n"
             f"画像ファイル名: {mini_candidate.get('image_file_title', '')}\n"
@@ -321,7 +341,6 @@ def generate_bundle_with_gemini(
     bundle = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.45, timeout_ms=45_000)
 
     def _apply_real_image_guard(b: TriviaBundle):
-        """プレビューDL一時失敗時に取得済みの実写真が勝手にAIイラストへ潰される事故を防止"""
         for art, cand, dl_ok in zip(b.articles, main_candidates, main_dl_flags):
             if cand.get("image_url") and not dl_ok:
                 art.image_matches_article = True
@@ -359,7 +378,7 @@ def generate_bundle_with_gemini(
     if mini_candidate and bundle.mini_trivia and mini_len < MIN_MINI_CHARS:
         issues.append(
             f"- ちょこっと雑学（mini_trivia.text）が現在 {mini_len}文字 と短すぎます。"
-            f"資料にある由来・具体的な特徴・意外な事実を補って、必ず **115〜145文字（2〜3文）** に増やしてください。"
+            f"資料にある由来・具体的な特徴・意外なオチを補って、必ず **115〜145文字（2〜3文）** に増やしてください。"
         )
 
     if issues:
@@ -378,12 +397,13 @@ def generate_bundle_with_gemini(
         if min(retry_lens) >= min(lengths) - 20 and retry_mini_len >= mini_len:
             bundle = bundle_retry
 
-    # 最終段階：実画像がない・不一致の項目のみ Cloudflare Workers AI でフラット風イラスト生成
+    # 最終段階：実画像がない・不一致の項目のみ Cloudflare Workers AI で平面シンプル図解イラストを生成
     for idx, (art, cand) in enumerate(zip(bundle.articles, main_candidates), 1):
         need_illus = (not cand.get("image_url")) or (not art.image_matches_article)
         if need_illus:
-            print(f"[INFO] 記事0{idx}のフラット風AIイラストをCloudflare Workers AIで生成中...", flush=True)
-            data_uri = _generate_cloudflare_illustration(art.illustration_prompt_en, cand["effective_title"])
+            print(f"[INFO] 記事0{idx}の2Dフラット図解イラストをCloudflare Workers AIで生成中...", flush=True)
+            fallback_subj = cand.get("parent_en_query") or cand["effective_title"]
+            data_uri = _generate_cloudflare_illustration(art.illustration_prompt_en, fallback_subj)
             if data_uri:
                 cand["generated_image_data_uri"] = data_uri
                 cand["image_source_kind"] = "illustration"
@@ -393,7 +413,7 @@ def generate_bundle_with_gemini(
         m = bundle.mini_trivia
         mini_need_illus = (not mini_candidate.get("image_url")) or (not m.image_matches_article)
         if mini_need_illus:
-            print("[INFO] ちょこっと雑学のフラット風AIイラストをCloudflare Workers AIで生成中...", flush=True)
+            print("[INFO] ちょこっと雑学の2Dフラット図解イラストをCloudflare Workers AIで生成中...", flush=True)
             data_uri = _generate_cloudflare_illustration(m.illustration_prompt_en, mini_candidate["effective_title"])
             if data_uri:
                 mini_candidate["generated_image_data_uri"] = data_uri
