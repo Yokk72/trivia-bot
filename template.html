@@ -16,7 +16,6 @@
       --marker-hl: #EAD47F;
       --border-line: #8C8270;
 
-      /* Auto-Layout 動的制御変数 */
       --page-width: 1480px;
       --top-left-pct: 52%;
       --body-size: 22.5px;
@@ -55,7 +54,7 @@
       padding: 0 2px;
     }
 
-    /* ヘッダー（中央タイトル・右側に西暦＋曜日） */
+    /* ヘッダー */
     .page-header {
       border-top: 4px double var(--text-main);
       border-bottom: 4px double var(--text-main);
@@ -183,6 +182,21 @@
       object-position: center 22%;
     }
 
+    /* 新聞風SVG挿絵枠 */
+    .svg-illustration {
+      width: 100%;
+      background-color: #EFE6D2;
+      border: 1.5px solid rgba(110, 100, 84, 0.55);
+      overflow: hidden;
+      display: block;
+    }
+
+    .svg-illustration svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
     .caption {
       font-size: 15.5px;
       line-height: 1.35;
@@ -191,7 +205,7 @@
       white-space: nowrap;
     }
 
-    /* 上段01（案B：見出し上端固定＋写真ブロック縦中央寄せ） */
+    /* 上段01 */
     .top-article {
       padding-bottom: 16px;
       border-bottom: 2px solid var(--border-line);
@@ -342,13 +356,38 @@
       align-items: flex-start;
     }
 
+    .mini-figure {
+      width: 168px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .mini-thumb {
-      width: 132px;
-      height: 98px;
+      width: 168px;
+      height: 118px;
       object-fit: cover;
       object-position: center 22%;
-      flex-shrink: 0;
-      border: 1px solid rgba(140, 130, 112, 0.45);
+      border: 1px solid rgba(140, 130, 112, 0.5);
+      background-color: #EFE6D2;
+      display: block;
+      overflow: hidden;
+    }
+
+    .mini-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 案①：画像の真下・右揃え・本編キャプションと同じ15.5px */
+    .mini-caption {
+      font-size: 15.5px;
+      line-height: 1.3;
+      margin-top: 5px;
+      text-align: right;
+      color: var(--text-main);
+      word-break: break-word;
     }
 
     .mini-text {
@@ -452,7 +491,11 @@
             <h2 class="article-title">{{ a1.title }}</h2>
           </div>
           <div class="figure-wrap top-fig">
-            <img src="{{ a1.image_url }}" alt="{{ a1.caption }}">
+            {% if a1.svg_html %}
+              <div class="svg-illustration">{{ a1.svg_html | safe }}</div>
+            {% else %}
+              <img src="{{ a1.image_url }}" alt="{{ a1.caption }}">
+            {% endif %}
             <p class="caption">{{ a1.caption }}</p>
           </div>
         </div>
@@ -487,7 +530,11 @@
         <div class="body-text">
           <div class="layout-c-top">
             <div class="figure-wrap fig-left">
-              <img src="{{ art.image_url }}" alt="{{ art.caption }}">
+              {% if art.svg_html %}
+                <div class="svg-illustration">{{ art.svg_html | safe }}</div>
+              {% else %}
+                <img src="{{ art.image_url }}" alt="{{ art.caption }}">
+              {% endif %}
               <p class="caption">{{ art.caption }}</p>
             </div>
             <div class="keyfact-vertical kf-right">
@@ -517,8 +564,17 @@
             <span class="mini-title">{{ mini_trivia.title }}</span>
           </div>
           <div class="mini-content">
-            {% if mini_trivia.image_url %}
-            <img class="mini-thumb" src="{{ mini_trivia.image_url }}" alt="{{ mini_trivia.title }}">
+            {% if mini_trivia.svg_html or mini_trivia.image_url %}
+            <div class="mini-figure">
+              {% if mini_trivia.svg_html %}
+                <div class="mini-thumb mini-svg">{{ mini_trivia.svg_html | safe }}</div>
+              {% else %}
+                <img class="mini-thumb" src="{{ mini_trivia.image_url }}" alt="{{ mini_trivia.title }}">
+              {% endif %}
+              {% if mini_trivia.image_caption %}
+                <p class="mini-caption">{{ mini_trivia.image_caption }}</p>
+              {% endif %}
+            </div>
             {% endif %}
             <p class="mini-text">{{ mini_trivia.text }}</p>
           </div>
