@@ -1,71 +1,89 @@
 {
-  "date_str": "2026.12.19（土）",
-  "tomorrow_str": "2026.12.20（日）",
+  "date_str": "2026.12.19",
+  "tomorrow_str": "2026.12.20",
   "articles": [
     {
-      "category": "歴史・考古学",
-      "title": "レントゲンに刻まれた音楽",
-      "keyfact_col1": "ソ連で放送が禁じられた洋楽を",
-      "keyfact_col2": "使用済みX線フィルムで密造した",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Rock_on_Bones2.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E8%82%8B%E9%AA%A8%E3%83%AC%E3%82%B3%E3%83%BC%E3%83%89",
-      "caption": "X線フィルムを再利用して作られたソノシート盤",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "1940年代から1960年代のソビエト連邦では、医療用の<span class=\"hl\">X線フィルム</span>を再利用したソノシート形式のレコードが<span class=\"hl\">非合法に流通していた</span>。これは肋骨などが写った画像に溝を刻んで作られたものであり、当時の地下出版である<span class=\"hl\">サミズダート</span>の一種であった。ソ連国内で放送が禁止されていた西側諸国のロックンロールや、独自の音楽を求める若者たちにとって貴重な流通手段となっていた。"
-        },
-        {
-          "type": "paragraph",
-          "html": "これらのレコードは「<span class=\"hl\">骨のジャズ</span>」や「肋骨の音楽」などと呼ばれ、自作のレコード製作機を用いて製作されていた。しかし品質は非常に粗悪であり、<span class=\"hl\">耐久性の低さ</span>から五回から十回ほど再生すると摩耗してしまう代物であった。収録時間も短く、曲が途中で途切れているものも少なくなかったが、禁じられた音楽を求める人々の情熱を支え続けたのである。"
-        }
-      ],
-      "source_line": "Wikipedia（日本語版）「肋骨レコード」／画像：Wikimedia Commons"
-    },
-    {
-      "category": "動物・昆虫",
-      "title": "スズメバチを狙う猛禽類",
-      "keyfact_col1": "クマタカに似た姿を持つハチクマは",
-      "keyfact_col2": "スズメバチの巣を襲い幼虫を食べる",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Oriental_Honey-buzzard_%28Pernis_ptilorhynchus%29-_Male_at_Kolkata_I_IMG_7451.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%81%E3%82%AF%E3%83%9E",
-      "caption": "森林で生活するハチクマの姿",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "ハチクマはタカ科に分類される鳥類の一種であり、和名はクマタカに似た姿と、<span class=\"hl\">ハチを主食とする</span>生態に由来している。ユーラシア大陸の広い地域に分布し、日本には夏鳥として渡来する。一般的な猛禽類とは異なり、夏や冬の時期には<span class=\"hl\">スズメバチ類</span>やアシナガバチ類の巣を襲い、中に詰まった幼虫や蛹を主たる獲物として育雛を行うという<span class=\"hl\">極めて珍しい食性</span>を持っている。"
-        },
-        {
-          "type": "paragraph",
-          "html": "日本で繁殖した個体は、九州から大陸へ渡り冬を越すことが知られている。毎年同じ縄張りに戻ってきて育雛を行い、<span class=\"hl\">同じ巣を繰り返し再利用</span>するのが特徴である。年々加えられていく木の枝によって巣はかなり大きくなり、その下部にしみこんだ排泄物からなる腐植質では、ハナムグリの一種であるアカマダラコガネの幼虫が発育するという<span class=\"hl\">独自の環境</span>が生まれている。"
-        }
-      ],
-      "source_line": "Wikipedia（日本語版）「ハチクマ」／画像：Wikimedia Commons"
-    },
-    {
       "category": "芸術・娯楽",
-      "title": "とっくりの六郎と酒の日々",
-      "keyfact_col1": "酒器の名手として知られた陶芸家は",
-      "keyfact_col2": "生涯で膨大な酒を飲み干し続けた",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7a/%E4%B8%AD%E6%9D%91%E5%85%AD%E9%83%8E%E4%BD%9C_%E9%85%92%E5%91%91.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%9D%91%E5%85%AD%E9%83%8E",
-      "caption": "独自の作風で知られる備前焼の酒器",
+      "title": "歌手が改名した思わぬ理由",
+      "keyfact_col1": "本名オサマから",
+      "keyfact_col2": "サモへ芸名変更",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/44/%D8%B3%D8%A7%D9%85%D9%88_%D8%B2%D9%8A%D9%86.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://en.wikipedia.org/wiki/Samo_Zaen",
+      "qid": "Q12215171",
+      "caption": "芸名を変えて中東を代表するポップ歌手となったサモ・ゼイン",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "中村六郎は岡山県備前市で生まれた<span class=\"hl\">備前焼の陶芸家</span>である。金重陶陽に師事して技術を学び、のちに六郎窯を築いて独立を果たした。ろくろを用いた<span class=\"hl\">徳利などの酒器</span>を好んで製作し、朴訥で野性味あふれる作風を確立した。観音土のねっとりとした土味と、窯変によって深みのある緋色が表れる独特の作風は<span class=\"hl\">中村家の緋色</span>と呼ばれ、多くの愛好家や文豪たちを魅了してやまなかった。"
+          "html": "中東のポップ音楽界で人気を誇るシリア出身の歌手<span class=\"hl\">サモ・ゼイン</span>。クウェート生まれの彼はロンドンで音響工学を学び、1999年にアルバムを発表して音楽活動を開始した。しかし、彼には活動初期に避けて通れない厄介な事情が生じる。<span class=\"hl\">本名がオサマ・アラブラス</span>だったことだ。"
+        },
+        {
+          "type": "subhead",
+          "text": "国際情勢と芸名の選択"
         },
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">酒器の神様</span>という威名を持つ一方で、私生活においても<span class=\"hl\">大変な酒豪</span>として知られていた。実家の田畑を売り払って酒に変えてしまうほど呑み潰し、窯の入口には防波堤のように空の一升瓶が積み上げられていたという。晩年に医者から禁酒を言い渡されても飲むことをやめず、少しでも多く飲むための工夫を凝らすなど、酒とともに歩んだ生涯のエピソードが数多く残されている。"
+          "html": "国際指名手配された<span class=\"hl\">オサマ・ビンラディンとの類似を避けるため</span>、彼は<span class=\"hl\">活動名をサモへと変えた</span>。改名後はエジプトの大手レーベルでヒット作を連発し、映画俳優としても出演作を残す。名を変えた本人は英国市民権も得て、二つの家庭と二つの名を持つ音楽人生を歩んでいる。"
         }
       ],
-      "source_line": "Wikipedia（日本語版）「中村六郎」／画像：Wikimedia Commons"
+      "source_wiki": "Wikipedia（英語版）「Samo Zaen」",
+      "source_image": "画像 ديفيد عادل وهبة خليل 2 / Wikimedia Commons / CC0"
+    },
+    {
+      "category": "地理・社会",
+      "title": "三十年で三十万人住む街へ",
+      "keyfact_col1": "面積二十八平方キロ",
+      "keyfact_col2": "男女比はほぼ半々",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Balai_Kota_Tangsel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://en.wikipedia.org/wiki/Pamulang",
+      "qid": "Q3361928",
+      "caption": "ジャカルタ近郊で急速な人口増加を続けるパムラン地区",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "インドネシア・ジャワ島のパムランは、<span class=\"hl\">南タンゲラン市</span>に属する面積約29平方キロメートルの行政地区である。かつては隣接する地区の一部に過ぎなかったが、<span class=\"hl\">1992年に南側が分離独立</span>して誕生した。首都ジャカルタ近郊のベッドタウンとして急速に発展を遂げている。"
+        },
+        {
+          "type": "subhead",
+          "text": "分離独立から巨大都市へ"
+        },
+        {
+          "type": "paragraph",
+          "html": "2010年の国勢調査で約28万人だった住民は、2023年には<span class=\"hl\">32万人を突破</span>した。住民統計を見ると男性15万8749人に対して女性15万9018人と驚くほど<span class=\"hl\">男女比が均衡</span>している。現在は高速道路の出口に加え、地下鉄や新交通システムの延伸計画が過密地帯を縫うように進行中だ。"
+        }
+      ],
+      "source_wiki": "Wikipedia（英語版）「Pamulang」",
+      "source_image": "画像 id:user:San33 / Wikimedia Commons / CC BY-SA 3.0"
+    },
+    {
+      "category": "歴史・人物",
+      "title": "修道女が開いた遺伝学研究室",
+      "keyfact_col1": "豪州初の相談窓口",
+      "keyfact_col2": "染色体分析を開拓",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/82/Sister_Regis_Mary_Dunne%2C_nun_and_biochemist.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://en.wikipedia.org/wiki/Mary_Dunne_(scientist)",
+      "qid": "Q104650443",
+      "caption": "豪州における遺伝学の礎を築いた修道女メアリー・ダン",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "敬虔なカトリックの修道女でありながら、豪州の遺伝学と生命倫理の先駆者となったのが<span class=\"hl\">シスター・レジス・メアリー・ダン</span>である。1946年にマーシー修道会に入会した彼女は、教区の高校で教鞭を執った後、病院で働きながら夜学で<span class=\"hl\">臨床検査技術を学んだ</span>。"
+        },
+        {
+          "type": "subhead",
+          "text": "祈りと白衣の二重生活"
+        },
+        {
+          "type": "paragraph",
+          "html": "血液学の研究を進めた彼女は<span class=\"hl\">独自の染色体分析法</span>を確立し、1960年に豪州クイーンズランド州初となる細胞遺伝学診断研究室を病院内に設立した。翌1961年には<span class=\"hl\">国内初の遺伝カウンセリング相談窓口</span>を開設し、祈りと科学の双方で人々の命と向き合い続けた。"
+        }
+      ],
+      "source_wiki": "Wikipedia（英語版）「Mary Dunne (scientist)」",
+      "source_image": "画像 Unknown authorUnknown author / Wikimedia Commons / CC BY 4.0"
     }
   ],
   "tomorrow_preview": [
-    "古代ローマの驚きの洗濯事情",
-    "世界最小の切手に隠された秘密",
-    "ペンギンが持つ意外な身体能力"
+    "南極の氷下に眠る巨大火山群",
+    "切手に描かれた幻の国家機密",
+    "猫が市長に選ばれた米国の町"
   ]
 }
