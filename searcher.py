@@ -9,9 +9,13 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/5.4 (https://github.com/; contact@example.com)"
+    "User-Agent": "TriviaMorningBot/5.5 (https://github.com/; contact@example.com)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+RETRYABLE_GEMINI_ERRORS = (
+    "429", "500", "502", "503", "504",
+    "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED"
+)
 
 CATEGORIES = [
     "動物・昆虫", "植物・菌類", "地理・地名", "歴史・考古学", "言語・文字",
@@ -67,31 +71,65 @@ class ScoringPool(BaseModel):
     scores: list[CandidateScore]
 
 
+# ==========================================
+# 共通リトライヘルパー（Gemini / Wikimedia）
+# ==========================================
 def _call_gemini_structured(prompt: str, schema, temperature: float = 0.4):
+    """無料枠通常生成（429/503等の一時エラーは指数バックオフで自動リトライ）"""
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     last_err = None
-    for model_name in MODELS_TO_TRY:
-        for attempt in range(2):
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=schema,
-                        temperature=temperature,
-                    ),
-                )
-                return resp.parsed
-            except Exception as e:
-                err_str = str(e)
-                print(f"[WARN] 構造化生成失敗 ({model_name} / 試行{attempt + 1}): {e}")
-                last_err = e
-                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str) and attempt == 0:
-                    time.sleep(15)
-                    continue
-                break
+    backoff_seconds = [5, 15, 30]
+
+    for round_idx in range(2):
+        for model_name in MODELS_TO_TRY:
+            for attempt, wait_sec in enumerate(backoff_seconds, start=1):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            response_schema=schema,
+                            temperature=temperature,
+                        ),
+                    )
+                    if resp.parsed is not None:
+                        return resp.parsed
+                    raise RuntimeError("response.parsed が None でした")
+                except Exception as e:
+                    err_str = str(e)
+                    print(f"[WARN] 構造化生成失敗 (round {round_idx + 1} / {model_name} / 試行{attempt}): {e}")
+                    last_err = e
+                    if any(code in err_str for code in RETRYABLE_GEMINI_ERRORS):
+                        sleep_for = wait_sec + random.uniform(0.5, 2.0)
+                        print(f"[INFO] 一時エラーのため {sleep_for:.1f}秒待機して再試行します...")
+                        time.sleep(sleep_for)
+                        continue
+                    break
+        if round_idx == 0:
+            print("[INFO] 全モデルで失敗したため、30秒待機してもう1周リトライします...")
+            time.sleep(30)
+
     raise RuntimeError(f"Gemini API構造化生成に失敗しました: {last_err}")
+
+
+def _wiki_get_json(url: str, params: dict, timeout: int = 14) -> dict | None:
+    """Wikipedia / Commons API 共通GET（429・5xxは自動リトライ）"""
+    for attempt, wait_sec in enumerate((2, 5, 10), start=1):
+        try:
+            resp = requests.get(url, params=params, headers=HEADERS, timeout=timeout)
+            if resp.status_code in (429, 500, 502, 503, 504):
+                print(f"[WARN] Wikimedia API {resp.status_code} (試行{attempt}) -> {wait_sec}秒待機して再試行")
+                time.sleep(wait_sec)
+                continue
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            if attempt < 3:
+                time.sleep(wait_sec)
+                continue
+            print(f"[WARN] Wikimedia API取得失敗 ({url}): {e}")
+    return None
 
 
 def _clean_html_text(raw: str) -> str:
@@ -110,33 +148,31 @@ def _is_boring_title(title: str) -> bool:
     return any(ng in lt for ng in BORING_TITLE_KEYWORDS)
 
 
+# ==========================================
+# Step 1: 候補抽出・冒頭確認
+# ==========================================
 def _fetch_wiki_intro(lang: str, title: str) -> dict | None:
-    try:
-        resp = requests.get(
-            f"https://{lang}.wikipedia.org/w/api.php",
-            params={
-                "action": "query", "format": "json", "titles": title,
-                "prop": "extracts|info", "explaintext": 1, "exintro": 1,
-                "exchars": 650, "inprop": "url", "redirects": 1,
-            },
-            headers=HEADERS, timeout=12,
-        )
-        if resp.status_code == 429:
-            time.sleep(3)
-            return None
-        resp.raise_for_status()
-        for pid, p in resp.json().get("query", {}).get("pages", {}).items():
-            if str(pid) == "-1" or "missing" in p:
-                continue
-            extract = (p.get("extract") or "").strip()
-            t, u = p.get("title", ""), p.get("fullurl", "")
-            if not t or not u or _is_boring_title(t):
-                continue
-            if "曖昧さ回避" in extract or "may refer to:" in extract.lower():
-                continue
-            return {"lang": lang, "wiki_title": t, "url": u, "extract": extract}
-    except Exception:
-        pass
+    data = _wiki_get_json(
+        f"https://{lang}.wikipedia.org/w/api.php",
+        {
+            "action": "query", "format": "json", "titles": title,
+            "prop": "extracts|info", "explaintext": 1, "exintro": 1,
+            "exchars": 650, "inprop": "url", "redirects": 1,
+        },
+        timeout=12,
+    )
+    if not data:
+        return None
+    for pid, p in data.get("query", {}).get("pages", {}).items():
+        if str(pid) == "-1" or "missing" in p:
+            continue
+        extract = (p.get("extract") or "").strip()
+        t, u = p.get("title", ""), p.get("fullurl", "")
+        if not t or not u or _is_boring_title(t):
+            continue
+        if "曖昧さ回避" in extract or "may refer to:" in extract.lower():
+            continue
+        return {"lang": lang, "wiki_title": t, "url": u, "extract": extract}
     return None
 
 
@@ -144,29 +180,23 @@ def _search_wiki_and_get_intro(lang: str, suggested_title: str, query: str, seen
     min_len = 80 if lang == "ja" else 130
     if suggested_title:
         hit = _fetch_wiki_intro(lang, suggested_title)
-        time.sleep(0.4)
+        time.sleep(0.35)
         if hit and hit["url"] not in seen_urls and len(hit["extract"]) >= min_len:
             return hit
     if query:
-        try:
-            resp = requests.get(
-                f"https://{lang}.wikipedia.org/w/api.php",
-                params={"action": "query", "format": "json", "list": "search", "srsearch": query, "srnamespace": 0, "srlimit": 4},
-                headers=HEADERS, timeout=12,
-            )
-            if resp.status_code == 429:
-                time.sleep(3)
-                return None
-            resp.raise_for_status()
-            for item in resp.json().get("query", {}).get("search", []):
+        data = _wiki_get_json(
+            f"https://{lang}.wikipedia.org/w/api.php",
+            {"action": "query", "format": "json", "list": "search", "srsearch": query, "srnamespace": 0, "srlimit": 4},
+            timeout=12,
+        )
+        if data:
+            for item in data.get("query", {}).get("search", []):
                 if _is_boring_title(item["title"]):
                     continue
                 hit = _fetch_wiki_intro(lang, item["title"])
-                time.sleep(0.4)
+                time.sleep(0.35)
                 if hit and hit["url"] not in seen_urls and len(hit["extract"]) >= min_len:
                     return hit
-        except Exception:
-            pass
     return None
 
 
@@ -182,25 +212,19 @@ def _looks_like_plain_geo_or_bio_extract(extract: str) -> bool:
     return any(p in head for p in ng_patterns)
 
 
-def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) -> dict | None:
+def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False, require_image: bool = False) -> dict | None:
     min_len = (90 if relaxed else 200) if lang == "ja" else (150 if relaxed else 320)
     for _ in range(8):
-        try:
-            resp = requests.get(
-                f"https://{lang}.wikipedia.org/w/api.php",
-                params={
-                    "action": "query", "format": "json", "generator": "random",
-                    "grnnamespace": 0, "grnlimit": 20, "prop": "extracts|info",
-                    "explaintext": 1, "exintro": 1, "exchars": 650, "inprop": "url",
-                },
-                headers=HEADERS, timeout=12,
-            )
-            if resp.status_code == 429:
-                time.sleep(3)
-                continue
-            resp.raise_for_status()
+        params = {
+            "action": "query", "format": "json", "generator": "random",
+            "grnnamespace": 0, "grnlimit": 20, "prop": "extracts|info|pageimages",
+            "explaintext": 1, "exintro": 1, "exchars": 650, "inprop": "url",
+            "pithumbsize": 800,
+        }
+        data = _wiki_get_json(f"https://{lang}.wikipedia.org/w/api.php", params, timeout=12)
+        if data:
             valid = []
-            for _, p in resp.json().get("query", {}).get("pages", {}).items():
+            for _, p in data.get("query", {}).get("pages", {}).items():
                 t, u, ex = p.get("title", ""), p.get("fullurl", ""), (p.get("extract") or "").strip()
                 if not t or not u or u in seen_urls or len(ex) < min_len:
                     continue
@@ -208,38 +232,46 @@ def _fetch_true_random_wiki(lang: str, seen_urls: set, relaxed: bool = False) ->
                     continue
                 if "曖昧さ回避" in ex or "may refer to:" in ex.lower():
                     continue
+                if require_image:
+                    thumb = p.get("thumbnail", {})
+                    if not _is_valid_image_meta(thumb.get("source", ""), thumb.get("width", 0), thumb.get("height", 0)):
+                        continue
                 valid.append({"lang": lang, "wiki_title": t, "url": u, "extract": ex})
             if valid:
                 return random.choice(valid)
-        except Exception:
-            pass
-        time.sleep(1.0)
+        time.sleep(0.8)
     return None
 
 
-def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categories: list[str], target_count: int = 9) -> list[dict]:
+def discover_and_score_candidates(
+    used_titles: set,
+    used_urls: set,
+    recent_categories: list[str],
+    target_count: int = 12,
+) -> list[dict]:
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
     used_sample = "、".join(list(used_titles)[-50:]) if used_titles else "なし"
 
     plan_prompt = (
         "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の凄腕リサーチャーです。\n"
-        "読んだ人が思わず誰かに話したくなる、最高に面白くて珍しいWikipedia記事を**14件**（日本語版7件・英語版7件程度）ピックアップしてください。\n\n"
+        "読んだ人が思わず誰かに話したくなる、最高に面白くて珍しいWikipedia記事を**15件**（日本語版8件・英語版7件程度）ピックアップしてください。\n\n"
         "【内訳の目安】\n"
-        "- 11〜12件：本編3記事向け。具体的な年号・場所・出来事・意外な結果がある「実話・珍事件・奇妙な裁判/制度/商業・珍発明・動物の逸話・珍しい競技や建築」。\n"
+        "- 12〜13件：本編3記事向け。具体的な年号・場所・出来事・意外な結果がある「実話・珍事件・奇妙な裁判/制度/商業・珍発明・動物の逸話・珍しい競技や建築」。\n"
         "- 2〜3件：ちょこっと雑学向け。長文にはしにくいが「ひとことで『へぇ〜』と驚く短い豆知識・語源・単位・動植物の不思議な性質」。\n"
         "- Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
         "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、超定番雑学。\n"
-        "- 画像の有無は気にせず、純粋にネタの面白さだけで選ぶこと。\n"
+        "- 必ず該当言語版Wikipediaに実在する正確な記事名（`suggested_title`）と検索語（`search_query`）を出すこと。\n"
         f"- 既出と重複させないこと：{used_sample}\n"
         f"- 直近の配信カテゴリ：{recent_cat_str}\n"
     )
 
+    print(f"[INFO] 候補探索を開始します（目標プール数: {target_count}件）...")
     plan = _call_gemini_structured(plan_prompt, SearchPlan, temperature=0.85)
     normal_candidates = []
     seen_urls = set(used_urls)
 
     for tgt in plan.targets:
-        if len(normal_candidates) >= max(4, target_count - 2):
+        if len(normal_candidates) >= max(6, target_count - 2):
             break
         lang = tgt.lang.lower().strip()
         if lang not in ("ja", "en", "fr", "de", "es", "it"):
@@ -259,8 +291,9 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
             random_candidates.append(hit)
 
     raw_candidates = (normal_candidates + random_candidates)[:target_count]
+    print(f"[INFO] 実在確認済み候補: 通常 {len(normal_candidates)}件 + ランダム {len(random_candidates)}件 = 計 {len(raw_candidates)}件")
     if not raw_candidates:
-        raise RuntimeError("Wikipedia公式APIから有効な候補を取得できませんでした。")
+        return []
 
     for idx, c in enumerate(raw_candidates, 1):
         c["candidate_id"] = idx
@@ -280,7 +313,7 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
         "・カテゴリ（15種から選択）: " + " / ".join(CATEGORIES) + "\n\n"
         + "\n\n".join(cand_lines)
     )
-    time.sleep(3)
+    time.sleep(2)
     scoring = _call_gemini_structured(score_prompt, ScoringPool, temperature=0.2)
     score_map = {s.candidate_id: s for s in scoring.scores}
 
@@ -306,14 +339,17 @@ def discover_and_score_candidates(used_titles: set, used_urls: set, recent_categ
         evaluated.append(item)
 
     filtered = [x for x in evaluated if not x["is_plain_geo_or_bio"]]
-    return filtered if len(filtered) >= 3 else evaluated
+    return filtered if len(filtered) >= 4 else evaluated
 
 
+# ==========================================
+# 3段階画像探索（バグ修正済み）
+# ==========================================
 def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
     if not url or any(bad in url.lower() for bad in BAD_IMAGE_KEYWORDS):
         return False
     if width and height:
-        if width < 260 or height < 180 or (width / height) < 0.35 or (width / height) > 3.0:
+        if width < 200 or height < 140 or (width / height) < 0.35 or (width / height) > 3.2:
             return False
     return True
 
@@ -332,43 +368,38 @@ def _check_image_url_accessible(url: str) -> bool:
 
 
 def _fetch_image_credit_from_filename(lang: str, file_title: str) -> dict | None:
+    clean_file = file_title if file_title.startswith("File:") else f"File:{file_title}"
     for api_base in ("https://commons.wikimedia.org/w/api.php", f"https://{lang}.wikipedia.org/w/api.php"):
-        try:
-            resp = requests.get(
-                api_base,
-                params={
-                    "action": "query", "format": "json",
-                    "titles": file_title if file_title.startswith("File:") else f"File:{file_title}",
-                    "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1000,
-                },
-                headers=HEADERS, timeout=12,
-            )
-            if resp.status_code == 429:
-                time.sleep(2)
-                continue
-            resp.raise_for_status()
-            for pid, page in resp.json().get("query", {}).get("pages", {}).items():
-                if str(pid) == "-1":
-                    continue
-                infos = page.get("imageinfo", [])
-                if not infos:
-                    continue
-                info = infos[0]
-                thumb_url = info.get("thumburl") or info.get("url", "")
-                w = info.get("thumbwidth") or info.get("width", 0)
-                h = info.get("thumbheight") or info.get("height", 0)
-                if not _is_valid_image_meta(thumb_url, w, h):
-                    return None
-                meta = info.get("extmetadata", {})
-                return {
-                    "url": thumb_url, "width": w or 800, "height": h or 600,
-                    "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
-                    "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
-                    "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
-                    "file_title": file_title, "source_site": "Wikimedia Commons", "is_external": False,
-                }
-        except Exception:
+        data = _wiki_get_json(
+            api_base,
+            {
+                "action": "query", "format": "json", "titles": clean_file,
+                "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1000,
+            },
+            timeout=12,
+        )
+        if not data:
             continue
+        for pid, page in data.get("query", {}).get("pages", {}).items():
+            if str(pid) == "-1":
+                continue
+            infos = page.get("imageinfo", [])
+            if not infos:
+                continue
+            info = infos[0]
+            thumb_url = info.get("thumburl") or info.get("url", "")
+            w = info.get("thumbwidth") or info.get("width", 0)
+            h = info.get("thumbheight") or info.get("height", 0)
+            if not _is_valid_image_meta(thumb_url, w, h):
+                return None
+            meta = info.get("extmetadata", {})
+            return {
+                "url": thumb_url, "width": w or 800, "height": h or 600,
+                "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
+                "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
+                "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
+                "file_title": file_title, "source_site": "Wikimedia Commons", "is_external": False,
+            }
     return None
 
 
@@ -384,22 +415,24 @@ def _find_wiki_article_image(lang: str, title: str, page_obj: dict) -> dict | No
             "artist": "", "license": "", "description": "", "file_title": page_image_name,
             "source_site": "Wikimedia Commons", "is_external": False,
         }
-    try:
-        resp = requests.get(
-            f"https://{lang}.wikipedia.org/w/api.php",
-            params={"action": "query", "format": "json", "titles": title, "prop": "images", "imlimit": 15},
-            headers=HEADERS, timeout=12,
-        )
-        resp.raise_for_status()
-        for _, p in resp.json().get("query", {}).get("pages", {}).items():
-            for im in p.get("images", [])[:8]:
+
+    # バグ修正：imlimit=40で取得し、SVG/アイコン等を先に全除外してから最大8枚を検証
+    data = _wiki_get_json(
+        f"https://{lang}.wikipedia.org/w/api.php",
+        {"action": "query", "format": "json", "titles": title, "prop": "images", "imlimit": 40},
+        timeout=12,
+    )
+    if data:
+        filtered_titles = []
+        for _, p in data.get("query", {}).get("pages", {}).items():
+            for im in p.get("images", []):
                 t = im.get("title", "")
                 if t and not any(bad in t.lower() for bad in BAD_IMAGE_KEYWORDS):
-                    credit = _fetch_image_credit_from_filename(lang, f"File:{t.split(':', 1)[-1]}")
-                    if credit:
-                        return credit
-    except Exception:
-        pass
+                    filtered_titles.append(t)
+        for t in filtered_titles[:8]:
+            credit = _fetch_image_credit_from_filename(lang, f"File:{t.split(':', 1)[-1]}")
+            if credit:
+                return credit
     return None
 
 
@@ -407,38 +440,36 @@ def _search_commons_external_image(queries: list[str]) -> dict | None:
     for q in queries:
         if not q:
             continue
-        try:
-            resp = requests.get(
-                "https://commons.wikimedia.org/w/api.php",
-                params={
-                    "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
-                    "gsrsearch": q, "gsrlimit": 6, "prop": "imageinfo",
-                    "iiprop": "url|size|extmetadata", "iiurlwidth": 1000,
-                },
-                headers=HEADERS, timeout=12,
-            )
-            resp.raise_for_status()
-            for _, page in resp.json().get("query", {}).get("pages", {}).items():
-                infos = page.get("imageinfo", [])
-                if not infos:
-                    continue
-                info = infos[0]
-                thumb_url = info.get("thumburl") or info.get("url", "")
-                w = info.get("thumbwidth") or info.get("width", 0)
-                h = info.get("thumbheight") or info.get("height", 0)
-                if not _is_valid_image_meta(thumb_url, w, h):
-                    continue
-                meta = info.get("extmetadata", {})
-                return {
-                    "url": thumb_url, "width": w or 800, "height": h or 600,
-                    "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
-                    "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
-                    "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
-                    "file_title": page.get("title", ""),
-                    "source_site": "Wikimedia Commons", "is_external": True,
-                }
-        except Exception:
-            pass
+        data = _wiki_get_json(
+            "https://commons.wikimedia.org/w/api.php",
+            {
+                "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
+                "gsrsearch": q, "gsrlimit": 12, "prop": "imageinfo",
+                "iiprop": "url|size|extmetadata", "iiurlwidth": 1000,
+            },
+            timeout=12,
+        )
+        if not data:
+            continue
+        for _, page in data.get("query", {}).get("pages", {}).items():
+            infos = page.get("imageinfo", [])
+            if not infos:
+                continue
+            info = infos[0]
+            thumb_url = info.get("thumburl") or info.get("url", "")
+            w = info.get("thumbwidth") or info.get("width", 0)
+            h = info.get("thumbheight") or info.get("height", 0)
+            if not _is_valid_image_meta(thumb_url, w, h):
+                continue
+            meta = info.get("extmetadata", {})
+            return {
+                "url": thumb_url, "width": w or 800, "height": h or 600,
+                "artist": _clean_html_text(meta.get("Artist", {}).get("value", "")),
+                "license": _clean_html_text(meta.get("LicenseShortName", {}).get("value", "")),
+                "description": _clean_html_text(meta.get("ImageDescription", {}).get("value", "")),
+                "file_title": page.get("title", ""),
+                "source_site": "Wikimedia Commons", "is_external": True,
+            }
     return None
 
 
@@ -449,8 +480,8 @@ def _search_openverse_external_image(queries: list[str]) -> dict | None:
         try:
             resp = requests.get(
                 "https://api.openverse.org/v1/images/",
-                params={"q": q, "page_size": 6, "mature": "false"},
-                headers=HEADERS, timeout=12,
+                params={"q": q, "page_size": 8, "mature": "false"},
+                headers=HEADERS, timeout=10,
             )
             if resp.status_code != 200:
                 continue
@@ -475,59 +506,81 @@ def _search_openverse_external_image(queries: list[str]) -> dict | None:
     return None
 
 
+# ==========================================
+# 詳細調査・検証（診断ログ付き）
+# ==========================================
 def _fetch_wiki_article(lang: str, title: str) -> dict | None:
-    try:
-        resp = requests.get(
-            f"https://{lang}.wikipedia.org/w/api.php",
-            params={
-                "action": "query", "format": "json", "titles": title,
-                "prop": "extracts|pageimages|info|langlinks|pageprops",
-                "explaintext": 1, "exchars": 7500, "pithumbsize": 1000,
-                "piprop": "thumbnail|name", "inprop": "url",
-                "lllang": "ja", "ppprop": "wikibase_item", "redirects": 1,
-            },
-            headers=HEADERS, timeout=15,
-        )
-        if resp.status_code == 429:
-            time.sleep(3)
-            return None
-        resp.raise_for_status()
-        for pid, page in resp.json().get("query", {}).get("pages", {}).items():
-            if str(pid) == "-1" or "missing" in page:
-                return None
-            lls = page.get("langlinks") or []
-            ja_title = (lls[0].get("*") or lls[0].get("title")) if lls else None
-            return {
-                "lang": lang, "title": page.get("title", title), "url": page.get("fullurl", ""),
-                "extract": (page.get("extract") or "").strip(),
-                "qid": page.get("pageprops", {}).get("wikibase_item", ""),
-                "ja_title": ja_title, "raw_page": page,
-            }
-    except Exception:
-        pass
+    data = _wiki_get_json(
+        f"https://{lang}.wikipedia.org/w/api.php",
+        {
+            "action": "query", "format": "json", "titles": title,
+            "prop": "extracts|pageimages|info|langlinks|pageprops",
+            "explaintext": 1, "exchars": 7500, "pithumbsize": 1000,
+            "piprop": "thumbnail|name", "inprop": "url",
+            "lllang": "ja", "ppprop": "wikibase_item", "redirects": 1,
+        },
+        timeout=15,
+    )
+    if not data:
+        return None
+    for pid, page in data.get("query", {}).get("pages", {}).items():
+        if str(pid) == "-1" or "missing" in page:
+            continue
+        lls = page.get("langlinks") or []
+        ja_title = (lls[0].get("*") or lls[0].get("title")) if lls else None
+        return {
+            "lang": lang, "title": page.get("title", title), "url": page.get("fullurl", ""),
+            "extract": (page.get("extract") or "").strip(),
+            "qid": page.get("pageprops", {}).get("wikibase_item", ""),
+            "ja_title": ja_title, "raw_page": page,
+        }
+    return None
+
+
+def _resolve_wiki_title_fallback(lang: str, title: str) -> str | None:
+    data = _wiki_get_json(
+        f"https://{lang}.wikipedia.org/w/api.php",
+        {"action": "query", "format": "json", "list": "search", "srsearch": title, "srnamespace": 0, "srlimit": 1},
+        timeout=10,
+    )
+    if data:
+        hits = data.get("query", {}).get("search", [])
+        if hits:
+            return hits[0]["title"]
     return None
 
 
 def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set, min_extract_len: int = 240) -> dict | None:
-    article = _fetch_wiki_article(cand["lang"], cand["wiki_title"])
-    time.sleep(0.5)
+    lang, title = cand["lang"], cand["wiki_title"]
+    article = _fetch_wiki_article(lang, title)
     if not article:
+        resolved = _resolve_wiki_title_fallback(lang, title)
+        if resolved:
+            article = _fetch_wiki_article(lang, resolved)
+    time.sleep(0.4)
+    if not article:
+        print(f"[INFO] 除外(記事未取得): [{lang}] {title}")
         return None
 
     qid = article.get("qid", "")
     if qid and qid in used_qids:
+        print(f"[INFO] 除外(Q-ID重複): {title} ({qid})")
         return None
 
     effective, secondary = article, None
-    if cand["lang"] != "ja" and article.get("ja_title"):
+    if lang != "ja" and article.get("ja_title"):
         ja_art = _fetch_wiki_article("ja", article["ja_title"])
-        time.sleep(0.5)
+        time.sleep(0.4)
         if ja_art and len(ja_art["extract"]) >= min_extract_len:
             if not qid or not ja_art.get("qid") or ja_art["qid"] == qid:
                 secondary, effective = article, ja_art
                 qid = ja_art.get("qid") or qid
 
-    if not effective["url"] or effective["url"] in used_urls or len(effective["extract"]) < min_extract_len:
+    if not effective["url"] or effective["url"] in used_urls:
+        print(f"[INFO] 除外(既出URL): {effective['title']}")
+        return None
+    if len(effective["extract"]) < min_extract_len:
+        print(f"[INFO] 除外(本文不足 {len(effective['extract'])}字): {effective['title']}")
         return None
 
     img_info = _find_wiki_article_image(effective["lang"], effective["title"], effective["raw_page"])
@@ -537,8 +590,11 @@ def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set, min_
         q = list(cand.get("image_search_queries") or [])
         if effective["lang"] == "en":
             q.insert(0, effective["title"])
+        elif secondary and secondary["lang"] == "en":
+            q.insert(0, secondary["title"])
         img_info = _search_commons_external_image(q) or _search_openverse_external_image(q)
     if not img_info:
+        print(f"[INFO] 除外(画像未取得): [{effective['lang']}] {effective['title']}")
         return None
 
     w, h = img_info.get("width") or 800, img_info.get("height") or 600
@@ -563,6 +619,42 @@ def verify_and_enrich_candidate(cand: dict, used_urls: set, used_qids: set, min_
     return enriched
 
 
+def _fallback_random_wiki_candidates(used_urls: set, used_qids: set, needed: int, used_cats: set) -> list[dict]:
+    """最終安全網：画像付きWikipediaランダム記事で不足分を確実に補完"""
+    print(f"[WARN] 最終安全網を発動：画像付きWikipediaランダム記事から {needed}件 を補完します")
+    results = []
+    local_urls = set(used_urls)
+    for _ in range(15):
+        if len(results) >= needed:
+            break
+        hit = _fetch_true_random_wiki(random.choice(["ja", "en"]), local_urls, relaxed=True, require_image=True)
+        if not hit:
+            continue
+        local_urls.add(hit["url"])
+        cand = {
+            "candidate_id": 900 + len(results),
+            "discovery_mode": "fallback",
+            "lang": hit["lang"],
+            "wiki_title": hit["wiki_title"],
+            "category": next((c for c in CATEGORIES if c not in used_cats), "奇妙な事物・珍現象"),
+            "region": "不明",
+            "era": "不明",
+            "is_true_story": False,
+            "depth_10": 6.0,
+            "image_search_queries": [hit["wiki_title"]],
+            "total_score": 50.0,
+        }
+        res = verify_and_enrich_candidate(cand, used_urls, used_qids, min_extract_len=180)
+        if res:
+            res["selection_slot"] = "安全網補完"
+            results.append(res)
+            used_cats.add(res["category"])
+            used_urls.add(res["effective_url"])
+            if res.get("qid"):
+                used_qids.add(res["qid"])
+    return results
+
+
 def select_main_and_mini_and_tomorrow(
     scheduled_items: list[dict],
     used_titles: set,
@@ -577,6 +669,7 @@ def select_main_and_mini_and_tomorrow(
 
     # Step A: 配信予定タブからの予約消費
     for idx, sch in enumerate(scheduled_items[:3], 1):
+        print(f"[INFO] 予約記事を検証中 ({idx}/3): [{sch['lang']}] {sch['wiki_title']}")
         cand = {
             "candidate_id": 100 + idx,
             "discovery_mode": "scheduled",
@@ -598,13 +691,14 @@ def select_main_and_mini_and_tomorrow(
             if res.get("qid"):
                 local_qids.add(res["qid"])
             used_cats.add(res["category"])
+            print(f"[INFO] 予約記事を本編に採用: [{res['effective_lang']}] {res['effective_title']}")
 
-    # Step B: 候補プール取得
+    # Step B: 候補プール取得（最大12件）
     pool = discover_and_score_candidates(
         used_titles=used_titles,
         used_urls=local_urls,
         recent_categories=recent_categories + list(used_cats),
-        target_count=9,
+        target_count=12,
     )
     pool.sort(key=lambda x: x["total_score"], reverse=True)
     tried_ids: set[int] = set()
@@ -620,29 +714,65 @@ def select_main_and_mini_and_tomorrow(
             return res
         return None
 
-    # 本編3題（長文にできる depth_10 >= 5.5 を優先）
-    while len(verified_main) < 3:
-        remaining = [c for c in pool if c["candidate_id"] not in tried_ids and c["category"] not in used_cats and c.get("depth_10", 6) >= 5.5]
-        if not remaining:
-            remaining = [c for c in pool if c["candidate_id"] not in tried_ids and c["category"] not in used_cats]
-        if not remaining:
-            remaining = [c for c in pool if c["candidate_id"] not in tried_ids]
-        if not remaining:
-            break
-        pick = remaining[0] if len(verified_main) < 2 else random.choice(remaining)
-        res = _try_pick(pick, "得点枠" if len(verified_main) < 2 else "ランダム枠")
-        if res:
-            verified_main.append(res)
-            used_cats.add(res["category"])
+    def _fill_main_from_pool(target_pool: list[dict], local_tried: set[int]):
+        while len(verified_main) < 3:
+            remaining = [
+                c for c in target_pool
+                if c["candidate_id"] not in local_tried and c["category"] not in used_cats and c.get("depth_10", 6) >= 5.5
+            ]
+            if not remaining:
+                remaining = [c for c in target_pool if c["candidate_id"] not in local_tried and c["category"] not in used_cats]
+            if not remaining:
+                remaining = [c for c in target_pool if c["candidate_id"] not in local_tried]
+            if not remaining:
+                break
+            pick = remaining[0] if len(verified_main) < 2 else random.choice(remaining)
+            local_tried.add(pick["candidate_id"])
+            res = verify_and_enrich_candidate(pick, local_urls, local_qids)
+            if res:
+                res["selection_slot"] = "得点枠" if len(verified_main) < 2 else "ランダム枠"
+                verified_main.append(res)
+                used_cats.add(res["category"])
+                local_urls.add(res["effective_url"])
+                if res.get("qid"):
+                    local_qids.add(res["qid"])
+
+    _fill_main_from_pool(pool, tried_ids)
+
+    # 安全網1：1回目のプールで3件揃わなければ追加探索を1回だけ実行
+    if len(verified_main) < 3:
+        print(f"[WARN] 本編が {len(verified_main)}件 のため、追加の候補探索を実行します...")
+        extra = discover_and_score_candidates(
+            used_titles=used_titles,
+            used_urls=local_urls,
+            recent_categories=recent_categories + list(used_cats),
+            target_count=10,
+        )
+        for idx, c in enumerate(extra, 200):
+            c["candidate_id"] = idx
+        extra.sort(key=lambda x: x["total_score"], reverse=True)
+        extra_tried: set[int] = set()
+        _fill_main_from_pool(extra, extra_tried)
+        pool.extend([c for c in extra if c["candidate_id"] not in extra_tried])
+
+    # 安全網2：それでも3件未満なら画像付きWikipediaランダム記事で補完
+    if len(verified_main) < 3:
+        verified_main.extend(
+            _fallback_random_wiki_candidates(local_urls, local_qids, 3 - len(verified_main), used_cats)
+        )
 
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
+    # 最も横長な写真の記事を上段01へ自動配置
     best_top_idx = max(range(len(verified_main)), key=lambda i: verified_main[i]["image_aspect"])
     if best_top_idx != 0:
         verified_main[0], verified_main[best_top_idx] = verified_main[best_top_idx], verified_main[0]
 
-    # Step C: ちょこっと雑学（「長文にしにくい＝depth_10が低い」かつ「意外性がある」候補を優先）
+    for i, v in enumerate(verified_main, 1):
+        print(f"[INFO] 確定0{i} ({v['selection_slot']}): [{v['effective_lang']}] {v['effective_title']} | {v['category']} | 画像比率={v['image_aspect']}")
+
+    # Step C: ちょこっと雑学（「長文にしにくい＝depth_10が低い」かつ意外性がある候補を優先）
     mini_candidate = None
     mini_pool = [c for c in pool if c["candidate_id"] not in tried_ids]
     mini_pool.sort(key=lambda x: (x.get("depth_10", 5.0), -(x.get("surprise_10", 5.0) + x.get("fun_10", 5.0))))
@@ -653,7 +783,7 @@ def select_main_and_mini_and_tomorrow(
             print(f"[INFO] ちょこっと雑学確定: [{res['effective_lang']}] {res['effective_title']} (depth={c.get('depth_10')})")
             break
 
-    # Step D: 明日予約用の3件（長文にできる上位候補から確定）
+    # Step D: 明日予約用の3件
     tomorrow_reserved = []
     for c in pool:
         if len(tomorrow_reserved) == 3:
@@ -664,16 +794,16 @@ def select_main_and_mini_and_tomorrow(
         tried_ids.add(c["candidate_id"])
 
     if len(tomorrow_reserved) < 3:
-        extra_pool = discover_and_score_candidates(
+        extra_tm = discover_and_score_candidates(
             used_titles=used_titles,
             used_urls=local_urls,
             recent_categories=recent_categories + list(used_cats),
             target_count=6,
         )
-        for c in extra_pool:
+        for c in extra_tm:
             if len(tomorrow_reserved) == 3:
                 break
-            if c["url"] not in local_urls and c.get("depth_10", 6) >= 5.5:
+            if c["url"] not in local_urls:
                 tomorrow_reserved.append(c)
                 local_urls.add(c["url"])
 
