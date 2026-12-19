@@ -15,7 +15,7 @@ except Exception:
     pass
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/7.0 (https://github.com/Yokk72/trivia-bot; bot)"
+    "User-Agent": "TriviaMorningBot/7.1 (https://github.com/Yokk72/trivia-bot; bot)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_GEMINI_ERRORS = (
@@ -91,6 +91,22 @@ class RelatedImageChoice(BaseModel):
     chosen_index: int = Field(
         ge=0, le=3,
         description="記事の主題そのものを直接写した関連実画像があればその番号(1〜3)。雰囲気だけのイメージ写真や無関係な写真しかなければ必ず 0"
+    )
+    reason: str = Field(description="判定理由を15〜30文字で簡潔に記述")
+
+
+class WikiImageStrength(BaseModel):
+    is_weak_generic_place: bool = Field(
+        description=(
+            "記事の核心は珍事件・珍現象・物体・行動なのに、写真が『普段の建物・街並み・看板・風景だけ』で"
+            "出来事や主題そのものが写っていない弱い写真なら true。"
+            "発案者や当事者の肖像写真、当時の記録画・資料、祭りや事件の瞬間、対象物そのものの写真なら必ず false"
+        )
+    )
+    better_search_queries: list[str] = Field(
+        default_factory=list,
+        max_length=2,
+        description="is_weak_generic_place が true の場合のみ、出来事や主題そのものの実写真をCommons/Openverseで探す具体的な英語検索語1〜2個"
     )
     reason: str = Field(description="判定理由を15〜30文字で簡潔に記述")
 
@@ -403,7 +419,7 @@ def discover_and_score_candidates(
 
 
 # ==========================================
-# 画像探索（第1段階: Wikipedia日⇔英実写真 / 第2段階: 視覚検閲付き関連実写真 / 最終: イラスト枠）
+# 画像探索（第1段階: Wikipedia日⇔英実写真 / 案B: 弱い場所写真の差し替え判定 / 第2段階: 視覚検閲付き関連実写真 / 最終: イラスト枠）
 # ==========================================
 def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
     if not url or any(bad in url.lower() for bad in BAD_IMAGE_KEYWORDS):
@@ -499,12 +515,16 @@ def _find_wiki_article_image(lang: str, title: str, page_obj: dict) -> dict | No
     return None
 
 
-def _collect_related_image_candidates(queries: list[str], max_total: int = 3) -> list[dict]:
-    """第2段階：CommonsとOpenverse(CC/PD)から主題に直接関連する実画像候補を最大3枚収集"""
+def _collect_related_image_candidates(
+    queries: list[str],
+    max_total: int = 3,
+    exclude_urls: set[str] | None = None,
+) -> list[dict]:
+    """CommonsとOpenverse(CC/PD)から主題に直接関連する実画像候補を最大3枚収集"""
     candidates: list[dict] = []
-    seen_urls: set[str] = set()
+    seen_urls: set[str] = set(exclude_urls or ())
 
-    # 2-A: Wikimedia Commons
+    # A: Wikimedia Commons
     for q in queries[:2]:
         if len(candidates) >= max_total or not q:
             break
@@ -544,7 +564,7 @@ def _collect_related_image_candidates(queries: list[str], max_total: int = 3) ->
                 "image_source_kind": "related", "is_external": True,
             })
 
-    # 2-B: Openverse（CC0 / CC BY / PDM のみ。Commonsで3枚未満の分を補完）
+    # B: Openverse（CC0 / CC BY / PDM のみ。Commonsで3枚未満の分を補完）
     for q in queries[:2]:
         if len(candidates) >= max_total or not q:
             break
@@ -582,8 +602,15 @@ def _collect_related_image_candidates(queries: list[str], max_total: int = 3) ->
     return candidates
 
 
-def _pick_matching_related_image(title: str, extract: str, candidates: list[dict]) -> dict | None:
-    """Geminiの視覚チェックで「記事主題そのものの関連実画像」のみ厳格に採用（イメージ写真は不採用）"""
+def _pick_matching_related_image(
+    title: str,
+    extract: str,
+    candidates: list[dict],
+    current_img_part: types.Part | None = None,
+) -> dict | None:
+    """Geminiの視覚チェックで『記事主題そのものの関連実画像』のみ厳格採用。
+    current_img_part が渡された場合（案B）は、元の場所写真より明確に優れている場合のみ差し替える。
+    """
     if not candidates:
         return None
 
@@ -598,13 +625,26 @@ def _pick_matching_related_image(title: str, extract: str, candidates: list[dict
     if not loaded:
         return None
 
-    contents: list = [
-        "以下のWikipedia記事について、添付する候補画像の中に『記事の主題・実物・現場・歴史資料を直接表す関連実画像』があるか厳格に判定してください。\n"
-        "【厳守ルール】\n"
-        "- 主題そのものを写した実写真・当時の記録画・図版であれば最も適切な番号（1〜3）を選ぶこと。\n"
-        "- **雰囲気だけのイメージ写真・無関係な風景・単なるロゴ・別物・文脈不明な写真しか見当たらない場合は、迷わず `chosen_index = 0` を返すこと**（不合格時は専用AIイラストを生成します）。\n\n"
-        f"記事名: {title}\n記事概要: {extract[:450]}\n"
-    ]
+    if current_img_part is not None:
+        header = (
+            "以下のWikipedia記事には現在『元の写真』がありますが、現場の普段の建物・風景しか写っていない可能性があります。\n"
+            "添付する候補画像(1〜3)の中に、**この記事の出来事・珍現象・対象物そのものを直接写しており、元の写真より明確に優れている実写真・記録画**があるか厳格に判定してください。\n"
+            "【厳守ルール】\n"
+            "- 出来事の瞬間・実際の現場の現象・実物そのものがはっきり写っている上位写真があれば、その番号(1〜3)を選ぶこと。\n"
+            "- **雰囲気だけの別イベント写真・無関係な風景・単なるイメージ写真・元の写真と同等以下の場所写真しか見当たらない場合は、必ず `chosen_index = 0`（元の写真を維持）を返すこと。**\n\n"
+            f"記事名: {title}\n記事概要: {extract[:450]}\n"
+        )
+        contents: list = [header, "--- 現在の『元の写真』 ---", current_img_part]
+    else:
+        header = (
+            "以下のWikipedia記事について、添付する候補画像の中に『記事の主題・実物・現場・歴史資料を直接表す関連実画像』があるか厳格に判定してください。\n"
+            "【厳守ルール】\n"
+            "- 主題そのものを写した実写真・当時の記録画・図版であれば最も適切な番号（1〜3）を選ぶこと。\n"
+            "- **雰囲気だけのイメージ写真・無関係な風景・単なるロゴ・別物・文脈不明な写真しか見当たらない場合は、迷わず `chosen_index = 0` を返すこと**（不合格時は専用AIイラストを生成します）。\n\n"
+            f"記事名: {title}\n記事概要: {extract[:450]}\n"
+        )
+        contents = [header]
+
     for idx, (c, part) in enumerate(loaded, 1):
         contents.append(f"--- 候補画像 {idx}（ファイル名: {c.get('file_title', '')} / 説明: {c.get('description', '')}） ---")
         contents.append(part)
@@ -615,10 +655,91 @@ def _pick_matching_related_image(title: str, extract: str, candidates: list[dict
             picked = loaded[choice.chosen_index - 1][0]
             print(f"[INFO] 関連実画像を採用 (候補{choice.chosen_index}): {choice.reason}", flush=True)
             return picked
-        print(f"[INFO] 関連実画像なし -> AIイラスト枠へ ({choice.reason})", flush=True)
+        suffix = "元のWikipedia写真を維持" if current_img_part is not None else "AIイラスト枠へ"
+        print(f"[INFO] 上位関連実画像なし -> {suffix} ({choice.reason})", flush=True)
     except Exception as e:
-        print(f"[WARN] 関連実画像の視覚判定スキップ -> AIイラスト枠へ: {e}", flush=True)
+        print(f"[WARN] 関連実画像の視覚判定スキップ: {e}", flush=True)
     return None
+
+
+def _maybe_upgrade_weak_wiki_image(cand: dict) -> dict:
+    """案B：Wikipedia記事本体の写真が『普段の建物・風景だけ』の弱い写真か判定し、
+    権利クリアな別実写真（Commons/Openverse）が見つかった場合のみ差し替える。見つからなければ元の写真を維持。
+    """
+    orig_url = cand.get("image_url", "")
+    if not orig_url or cand.get("image_source_kind") != "wiki":
+        return cand
+
+    dl = _download_image_bytes(orig_url)
+    if not dl:
+        return cand
+    orig_bytes, orig_mime = dl
+    orig_part = types.Part.from_bytes(data=orig_bytes, mime_type=orig_mime)
+
+    prompt = (
+        "以下のWikipedia記事に現在紐づいている実写真を確認し、差し替え探索が必要か判定してください。\n"
+        "【判定基準】\n"
+        "- `is_weak_generic_place = true` にするのは、記事の核心が視覚的な珍事件・珍現象・物体・行動なのに、"
+        "写真が『事件と無関係な普段のビル・広場・看板・風景だけ』で出来事や対象物の要素が何も写っていない場合のみ。\n"
+        "  （例：150万個の風船を一斉放出した事件の記事なのに、普段のビルの外観写真だけ）\n"
+        "- 発案者・当事者の肖像写真、当時の歴史資料・記録画、事件や祭りの瞬間、対象となる動植物・乗り物・発明品そのものの写真なら、"
+        "必ず `is_weak_generic_place = false` にしてそのまま維持すること。\n"
+        "  （例：遺産を争う出産レースの記事で発案者の肖像写真、祭りの記事で悪魔が跳ぶ瞬間の写真 → false）\n\n"
+        f"記事名: {cand['effective_title']}\n"
+        f"画像ファイル名: {cand.get('image_file_title', '')}\n"
+        f"画像説明: {cand.get('image_description', '')}\n"
+        f"記事概要: {cand['full_text'][:500]}\n"
+    )
+
+    try:
+        judge = _call_gemini_structured([prompt, orig_part], WikiImageStrength, temperature=0.1, timeout_ms=20_000)
+    except Exception as e:
+        print(f"[WARN] 案B写真強度判定スキップ ({cand['effective_title']}): {e}", flush=True)
+        return cand
+
+    if not judge.is_weak_generic_place:
+        print(f"[INFO] 案B判定: Wikipedia実写真を維持 [{cand['effective_title']}] ({judge.reason})", flush=True)
+        return cand
+
+    print(f"[INFO] 案B判定: 弱い場所写真のため権利クリア別実写真を再探索 [{cand['effective_title']}] ({judge.reason})", flush=True)
+
+    queries: list[str] = []
+    for q in list(judge.better_search_queries or []) + list(cand.get("image_search_queries") or []):
+        q_clean = (q or "").strip()
+        if q_clean and q_clean not in queries:
+            queries.append(q_clean)
+    if not queries:
+        queries = [cand["effective_title"]]
+
+    alt_cands = _collect_related_image_candidates(queries, max_total=3, exclude_urls={orig_url})
+    if not alt_cands:
+        print(f"[INFO] 案B結果: 候補なし -> 元のWikipedia写真を維持 [{cand['effective_title']}]", flush=True)
+        return cand
+
+    better = _pick_matching_related_image(
+        cand["effective_title"], cand["full_text"], alt_cands, current_img_part=orig_part
+    )
+    if not better:
+        return cand
+
+    w, h = better.get("width") or 800, better.get("height") or 600
+    upgraded = dict(cand)
+    upgraded.update({
+        "image_url": better["url"],
+        "image_width": w,
+        "image_height": h,
+        "image_aspect": round(w / h, 3),
+        "image_artist": better.get("artist", ""),
+        "image_license": better.get("license", ""),
+        "image_description": better.get("description", ""),
+        "image_file_title": better.get("file_title", ""),
+        "image_source_site": better.get("source_site", "Wikimedia Commons"),
+        "image_source_kind": "related",
+        "is_external_image": True,
+        "needs_illustration": False,
+    })
+    print(f"[INFO] 案B結果: 関連実写真へ差し替え採用 [{cand['effective_title']}] ({upgraded['image_source_site']})", flush=True)
+    return upgraded
 
 
 # ==========================================
@@ -728,7 +849,7 @@ def verify_and_enrich_candidate(
                 if img_info:
                     img_origin = f"第1段階:{secondary['lang']}記事内"
 
-        # 第2段階：ネット（Commons/Openverse）から関連実画像を最大3枚収集し、Gemini視覚チェックで一致した1枚だけ採用
+        # 第2段階：Wikipediaに画像がなければCommons/Openverseから関連実画像を最大3枚収集し、視覚チェックで一致した1枚だけ採用
         if not img_info:
             q = []
             if effective["lang"] == "en":
@@ -904,7 +1025,6 @@ def select_main_and_mini_and_tomorrow(
             if not remaining:
                 break
 
-            # 選択肢①：本編3題中 最低1題は外国語版限定（日本語版未立項）を優先確保
             foreign_cands = [c for c in remaining if c.get("is_foreign_only")]
             if not has_foreign_in_main and foreign_cands:
                 pick = foreign_cands[0]
@@ -948,8 +1068,13 @@ def select_main_and_mini_and_tomorrow(
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
-    # Wikipedia実写真 > 関連実写真 > AIイラスト の優先順＋横長比率で上段01へ自動配置
-    kind_rank = {"wiki": 2, "related": 1, "illustration": 0}
+    # 案B：本編確定3題のうちWikipedia本体の実写真を持つ記事に対し、弱い場所写真のみ権利クリアな別実写真を再探索
+    for i in range(len(verified_main)):
+        if verified_main[i].get("image_source_kind") == "wiki":
+            verified_main[i] = _maybe_upgrade_weak_wiki_image(verified_main[i])
+
+    # 実写真（Wikipedia / 関連実写真） > AIイラスト の優先順＋横長比率で上段01へ自動配置
+    kind_rank = {"wiki": 1, "related": 1, "illustration": 0}
     best_top_idx = max(
         range(len(verified_main)),
         key=lambda i: (kind_rank.get(verified_main[i].get("image_source_kind", ""), 0), verified_main[i]["image_aspect"]),
