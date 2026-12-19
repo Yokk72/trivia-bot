@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 MIN_ARTICLE_CHARS = 340
 MAX_CHAR_DIFF = 90
-HEADERS = {"User-Agent": "TriviaMorningBot/5.3 (https://github.com/; contact@example.com)"}
+HEADERS = {"User-Agent": "TriviaMorningBot/5.4 (https://github.com/; contact@example.com)"}
 
 
 class ParagraphBlock(BaseModel):
@@ -43,8 +43,10 @@ class ArticleDraft(BaseModel):
 
 
 class MiniTriviaDraft(BaseModel):
-    title: str = Field(description="ちょこっと雑学の見出し（8〜15文字）")
-    text: str = Field(description="だ・である調で簡潔にまとめた解説（75〜115文字）。資料の事実のみ記述")
+    title: str = Field(description="ちょこっと雑学の見出し（7〜13文字）")
+    text: str = Field(
+        description="ひとことで『へぇ〜』と終わる短い豆知識（50〜85文字・1〜2文、だ・である調）。資料の事実のみ記述"
+    )
 
 
 class TriviaBundle(BaseModel):
@@ -61,7 +63,6 @@ def _article_char_count(art: ArticleDraft) -> int:
 
 
 def _download_image_part(url: str) -> types.Part | None:
-    """実画像をGeminiに見せて誤キャプションを防ぐ（無料枠でそのまま動作）"""
     try:
         r = requests.get(url, headers=HEADERS, timeout=10)
         if r.status_code == 200 and len(r.content) < 4_000_000:
@@ -114,18 +115,13 @@ def generate_bundle_with_gemini(
         "あなたは朝の雑学新聞『Wikipediaで見つけた 雑学3選』の編集長です。\n"
         "提供するWikipedia本文資料と、実際に添付する画像をもとに、正確で読み応えのある新聞原稿を作成してください。\n\n"
         "【厳守ルール】\n"
-        "1. **【事実厳守・創作禁止】** 提供されたWikipedia本文資料に記載のない事実・年号・心情推測（「嬉しそうに」「静かに」「〜の愚を避けて」等）は一切書かないこと。\n"
+        "1. **【事実厳守・創作禁止】** 提供されたWikipedia本文資料に記載のない事実・年号・心情推測（「嬉しそうに」「静かに」等）は一切書かないこと。\n"
         "2. **【面白い仮説・異説は歓迎】** 本文資料に「〜とも言われている」「〜という説がある」「〜と伝わる」といった面白い仮説や伝承が書かれている場合は、確実性を明示したうえで積極的に取り入れてよい。\n"
-        "3. **【3アングル原則（重複禁止）】** 各記事で以下の3つの切り口・主要語句・動詞を**絶対に被らせない**こと。\n"
-        "   - 大見出し（title）：記事全体の象徴的なフック（9〜15文字）\n"
-        "   - キーファクト（col1/col2）：大見出しとは別の意外な数値・ギャップ（例：大見出しが「砲弾を運んだ兵隊ヒグマ」なら、キーファクトは「階級は正式な伍長／好物はビールと煙草」のように別角度にする）\n"
-        "   - 小見出し（subhead）：後半の転機・後日談・別の側面（6〜13文字）\n"
+        "3. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
         "4. **【文字数厳守】** 本編各記事の本文合計文字数は必ず**400〜480文字（最低360文字以上）**にすること。\n"
-        "   - `intro_paragraphs`: 必ず2段落（各105〜130文字）\n"
-        "   - `subhead`: 途中に必ず1つ\n"
-        "   - `detail_paragraphs`: 1〜2段落（計190〜230文字）\n"
-        "5. **【画像キャプションの正確性】** 各記事に添付した実画像とファイル名・説明文を見て、実際に写っているもの（写真・地図・図版・肖像など）を正確に記述すること。本文内容から想像で誤ったキャプションを書かないこと。外部参考画像の場合は末尾に『（参考写真）』を付けること。\n"
-        "6. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること（架空の別テーマを作らないこと）。\n\n"
+        "5. **【ちょこっと雑学】** `mini_trivia` は長い物語にせず、ひとことで「へぇ〜」と終わる**50〜85文字（1〜2文）**の軽い豆知識にまとめること。\n"
+        "6. **【画像キャプションの正確性】** 各記事に添付した実画像とメタ情報を見て、実際に写っている内容を正確に記述すること。外部参考画像の場合は末尾に『（参考写真）』を付けること。\n"
+        "7. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
     )
 
     contents: list = [prompt_header]
@@ -151,9 +147,9 @@ def generate_bundle_with_gemini(
 
     if mini_candidate:
         contents.append(
-            f"=== ちょこっと雑学（mini_trivia） ===\n"
+            f"=== ちょこっと雑学（mini_trivia：50〜85文字・1〜2文のひとこと豆知識） ===\n"
             f"記事名: {mini_candidate['effective_title']}\n"
-            f"本文資料:\n{mini_candidate['full_text'][:1800]}\n"
+            f"本文資料:\n{mini_candidate['full_text'][:1200]}\n"
         )
 
     tm_lines = [
