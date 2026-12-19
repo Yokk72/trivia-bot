@@ -3,113 +3,113 @@
   "tomorrow_str": "2026.12.21（月）",
   "articles": [
     {
-      "category": "発明・技術",
-      "title": "イラン初の量産型無人機",
-      "keyfact_col1": "米国製標的機が母体",
-      "keyfact_col2": "九〇〇キロで飛ぶ機体",
-      "image_url": "",
-      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><path d='M 50 140 L 350 140' stroke='#B9AB8C' stroke-width='2' stroke-dasharray='5,5'/><polygon points='180,130 320,115 320,145' fill='#5C5346'/><polygon points='190,135 150,110 160,140' fill='#B86B43'/><line x1='150' y1='110' x2='130' y2='100' stroke='#302D27' stroke-width='2'/><circle cx='325' cy='130' r='12' fill='#B86B43'/></svg>",
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%A9%E3%83%BC%E3%83%AB_(%E8%88%AA%E7%A9%BA%E6%A9%9F)",
-      "qid": "Q1734367",
-      "caption": "カラール飛行の様子（挿絵）",
+      "category": "奇妙な事物・珍現象",
+      "title": "百万の風船が招いた惨劇",
+      "keyfact_col1": "百五十万個の気球放つ",
+      "keyfact_col2": "一九八六年九月二十七日",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Tower_City.jpg/1280px-Tower_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "is_ai_illustration": false,
+      "url": "https://en.wikipedia.org/wiki/Balloonfest_%2786",
+      "qid": "Q16950132",
+      "caption": "クリーブランドのタワーシティ",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "カラールはイランで開発され、二〇〇九年に初飛行した<span class=\"hl\">無人攻撃機</span>である。一九七〇年代にアメリカ合衆国で開発された無人標的曳航機である<span class=\"hl\">MQM-107ストリーカー</span>をベースに開発されていると考えられており、長時間の滞空能力を優先せず高速での爆撃が可能な機体となっている。軍事専門家からはクローンではないかという指摘もある。"
+          "html": "1986年9月27日、アメリカ合衆国のオハイオ州クリーブランドにおいて、地元の慈善団体が主催する大規模なイベントが開催された。街の活性化と世界記録の樹立を目的として、空に向けて<span class=\"hl\">ほぼ150万個もの色とりどりの風船</span>が一斉に解き放たれたのである。当時は無害で楽しい<span class=\"hl\">パブリシティのパフォーマンス</span>として企画されたが、これが予期せぬ大混乱を引き起こす発端となった。"
         },
         {
           "type": "paragraph",
-          "html": "イランのメディアが伝えたところによれば、カラールは千キロの<span class=\"hl\">航続距離</span>を持ち、百十五キロの爆弾二発または二百二十七キロの<span class=\"hl\">精密誘導爆弾</span>を搭載可能である。さらに中国製対艦ミサイルのコピーであるコウサル四発もしくはナスル十一発を搭載する事も可能とされ、中東地域の親イラン系シーア派民兵組織に供給されていると見られている。"
+          "html": "大空へ飛び立った大量の風船は、風に流されて街の中心部や<span class=\"hl\">エリー湖の上空</span>へと戻ってきた。そして周辺のエリアに次々と落下したことで、道路の交通網や近隣の空港運営に<span class=\"hl\">深刻な支障</span>をきたす事態となった。華やかなお祭りムードが一転して、都市機能を揺るがす重大なトラブルへと発展してしまったのである。"
         },
         {
           "type": "subhead",
-          "text": "発進と着陸の仕組み"
+          "text": "訴訟問題と捜索活動への深刻な影響"
         },
         {
           "type": "paragraph",
-          "html": "カラールは全長四メートルの機体サイズを持ち、ターボジェットエンジンにより最高で<span class=\"hl\">時速九〇〇キロ</span>程度の飛行速度を有する。離陸にはロケットアシストを用い、機体の着陸や回収の際にはパラシュートが用いられる。<span class=\"hl\">シリア内戦</span>での実戦投入が確認されているほか、様々な武装を積んで中東の空を飛ぶ無人機として注目を集めている。"
+          "html": "この無謀な企画の結果、主催者側は多額の<span class=\"hl\">損害賠償を求める複数の訴訟</span>を起こされることになった。さらに、膨らむ一方の開催コストも重なってイベント全体としても赤字に陥るという悲惨な結末を迎えた。それだけでなく、湖上で遭難したボート乗組員の<span class=\"hl\">捜索活動にも風船の群れが大きく干渉</span>し、現場の救助活動を妨げる結果をも招いた。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「カラール (航空機)」",
-      "source_image": "挿絵: AI作成イラスト"
+      "source_wiki": "Wikipedia（英語版）「Balloonfest '86」",
+      "source_image": "画像:Chris Gent / Wikimedia Commons / CC BY-SA 2.0"
     },
     {
-      "category": "動物・昆虫",
-      "title": "地球を往復する旅鳥",
-      "keyfact_col1": "北極と南極を往来",
-      "keyfact_col2": "往復三万キロの飛翔",
-      "image_url": "",
-      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><path d='M 80 180 Q 200 80 320 180' stroke='#302D27' stroke-width='3' fill='none'/><path d='M 180 120 Q 200 100 220 130' stroke='#B86B43' stroke-width='3' fill='none'/><circle cx='200' cy='110' r='20' fill='#5C7366' opacity='0.5'/></svg>",
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%AD%E3%83%A7%E3%82%AF%E3%82%A2%E3%82%B8%E3%82%B5%E3%82%B7",
-      "qid": "Q26800",
-      "caption": "キョクアジサシ（挿絵）",
+      "category": "歴史・考古学",
+      "title": "遺産を争う奇妙な出産レース",
+      "keyfact_col1": "莫大な遺産巡る赤ん坊競争",
+      "keyfact_col2": "一九二六年開始の十年戦争",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Charles_Vance_Millar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "is_ai_illustration": false,
+      "url": "https://en.wikipedia.org/wiki/Great_Stork_Derby",
+      "qid": "Q5600048",
+      "caption": "発案者チャールズ",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "キョクアジサシはチドリ目カモメ科に分類される鳥類の一種であり、<span class=\"hl\">最も長距離の渡り</span>をする鳥の一つとして広く知られている。<span class=\"hl\">体長は三十九センチ</span>ほどでハトくらいの大きさである。成鳥の夏羽は嘴と足が赤く、頭が黒く、背中は薄い灰色をしている。冬羽や幼鳥では嘴と足が黒くなり、後頭部が黒く変化するという特徴を持っている。"
+          "html": "カナダのトロントにおいて、1926年から1936年にかけて<span class=\"hl\">一風変わった奇妙なコンテスト</span>が実施された。トロント市に暮らす女性住民たちが、遺言書に残された莫大な財産を獲得するために、より多くの子供を生み出すことを競い合うという前代未聞の競争であった。世間はこの過激な試みを大々的な<span class=\"hl\">出産レース</span>として注目した。"
         },
         {
           "type": "paragraph",
-          "html": "夏の北極圏で繁殖し、太平洋東部と大西洋東部に分かれて南半球へ渡る生態を持つ。非繁殖期は夏の南極周辺海域ですごし、繁殖期にはふたたび北極圏へ渡る。いわば<span class=\"hl\">白夜を求めて</span>旅をする鳥であり、一年間の渡りの距離が<span class=\"hl\">九万一千キロ</span>に及ぶこともあり、日本は渡りのルートから外れており迷鳥としてときおり記録される程度である。"
+          "html": "このレースの発案者は、トロントで活動する風変わりな弁護士であり金融家でもあった<span class=\"hl\">チャールズ・バンス・ミラー</span>であった。彼は自身の死後10年の間に<span class=\"hl\">最も多くの子供を出産したトロントの女性</span>に対し、莫大な遺産の残余財産を譲るというユニークな遺言を残してこの世を去った。彼の遺言には他にも幾つかの悪趣味な企みが仕込まれていた。"
         },
         {
           "type": "subhead",
-          "text": "長寿の生態と特徴"
+          "text": "最高裁判所まで発展した法的闘争"
         },
         {
           "type": "paragraph",
-          "html": "アジサシに似ているが嘴と足が短く見え、さらに夏羽では嘴と足が赤いので他の鳥と明確に区別することができる。<span class=\"hl\">寿命は最長で三十年</span>に達すると言われており、長きにわたって地球規模の壮大な移動を繰り返す。過酷な環境のなかを力強く生き抜くその姿は、多くの研究者や鳥類愛好家たちから驚異の対象として見なされ続けている。"
+          "html": "このコンテストの法的な有効性を巡っては激しい訴訟合戦が繰り広げられたが、最終的には<span class=\"hl\">カナダ最高裁判所が遺言条項の有効性を支持</span>する判断を下した。裁判所はさらに、対象となるのは<span class=\"hl\">婚姻関係の中で生まれた子供に限られ</span>、死産は含まれないという詳細な規定も定めた。最終的に11家族が参加し、激しいレースが展開された。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「キョクアジサシ」",
-      "source_image": "挿絵: AI作成イラスト"
+      "source_wiki": "Wikipedia（英語版）「Great Stork Derby」",
+      "source_image": "画像:Wikimedia Commons / Public domain"
     },
     {
       "category": "文化・風習",
-      "title": "レントゲン盤の音楽",
-      "keyfact_col1": "骨の写真を再利用",
-      "keyfact_col2": "ソ連時代の非合法盤",
-      "image_url": "",
-      "svg_html": "<svg viewBox='0 0 400 280' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio=\"xMidYMid meet\"><rect width='400' height='280' fill='#EFE6D2'/><circle cx='200' cy='140' r='90' fill='#5C5346'/><circle cx='200' cy='140' r='70' fill='#EFE6D2'/><circle cx='200' cy='140' r='50' fill='#B9AB8C'/><circle cx='200' cy='140' r='20' fill='#302D27'/></svg>",
-      "url": "https://ja.wikipedia.org/wiki/%E8%82%8B%E9%AA%A8%E3%83%AC%E3%82%B3%E3%83%BC%E3%83%89",
-      "qid": "Q7322429",
-      "caption": "肋骨レコード盤（挿絵）",
+      "title": "悪魔が赤ん坊を飛び越える祭礼",
+      "keyfact_col1": "一六二一年から続く伝統行事",
+      "keyfact_col2": "スペインの小さな村の祭典",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Colacho_salto_danzantes_03250.jpg/1280px-Colacho_salto_danzantes_03250.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "is_ai_illustration": false,
+      "url": "https://es.wikipedia.org/wiki/El_Colacho",
+      "qid": "Q4838443",
+      "caption": "悪魔が赤ん坊を跳ぶ瞬間",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "肋骨レコードは一四年代から一六年代にかけてソビエト連邦で流通した、肋骨や頭蓋骨などが写った<span class=\"hl\">X線フィルム</span>を再利用したソノシート形式のレコード盤である。ソ連時代の地下出版である<span class=\"hl\">サミズダート</span>の一種であり、放送が禁じられていた国内外の音楽家やロックンロールといった非合法な楽曲を流通させるための大切な手段となっていた。"
+          "html": "エル・コラチョは、スペインのブルゴス県にある<span class=\"hl\">カストリージョ・デ・ムルシア</span>という小さな村で毎年開催されている伝統的なお祭りである。その歴史は古く、<span class=\"hl\">1621年から一度も途切れることなく</span>現代に至るまで連綿と受け継がれてきた。スペインの重要な観光的価値を持つ行事としても公式に宣言されている歴史ある祭典である。"
         },
         {
           "type": "paragraph",
-          "html": "自作のレコード製作機によって使用済みの<span class=\"hl\">レントゲン写真</span>へ溝を刻むことで片面のみのレコード盤が作られた。ロシアの音楽学者によれば溝は特殊な機械により<span class=\"hl\">七八回転盤</span>として刻まれ、品質はひどかったが価格は一ルーブルから二分の一個ほどであった。また耐久性は非常に低く五回から十回程度しか再生できなかった。"
+          "html": "祭りの主役となるのは、黄色と赤色の派手な衣装をまとい、顔には不気味な仮面を装着した<span class=\"hl\">エル・コラチョと呼ばれる悪魔</span>に扮した人物である。彼は手にした大きなカスタネットを打ち鳴らしながら村中を駆け巡り、悪魔の代理として<span class=\"hl\">馬の尻尾で住民たちを容赦なく叩いて回る</span>。住民たちは怒りの声を上げながらこれに立ち向かう。"
         },
         {
           "type": "subhead",
-          "text": "多様な呼称と歴史の背景"
+          "text": "マットレスの上の赤ん坊を跳ぶ儀式"
         },
         {
           "type": "paragraph",
-          "html": "呼び名は一定しておらずリヨーブラや<span class=\"hl\">骨のジャズ</span>などと呼ばれ、日本では西野肇が紹介した他ボーンレコードとも呼ばれる。一九四六年にポーランド人の男がレニングラードにレコード製作機を持ち込み、おみやげ用と称して客の声を録音したのち夜間に<span class=\"hl\">海賊盤</span>を製造して愛好家に売りさばいたことが歴史の大きな発端となった。"
+          "html": "祭りが最高潮を迎える日曜日、村人たちは家の前を色鮮やかなマントやバラの花で美しく飾り立てる。その道路上に並べられた<span class=\"hl\">マットレスの上に</span>、その年の間に村で生まれたばかりの赤ん坊たちが寝かされる。そこに悪魔に扮した男が走り込んできて、<span class=\"hl\">赤ん坊たちのすぐ上を軽快に飛び越えていく</span>という驚くべき儀式が執り行われる。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「肋骨レコード」",
-      "source_image": "挿絵: AI作成イラスト"
+      "source_wiki": "Wikipedia（スペイン語版）「El Colacho」",
+      "source_image": "画像:Jtspotau / Wikimedia Commons / CC BY 3.0"
     }
   ],
   "mini_trivia": {
-    "title": "ボッチャの別名",
-    "text": "ルールが氷上のカーリングと似ていることから地上のカーリングとも称される。",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Paralympics_Beijing_2008_286.JPG/1280px-Paralympics_Beijing_2008_286.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "svg_html": "",
-    "image_caption": "（競技の様子）",
-    "url": "https://ja.wikipedia.org/wiki/%E3%83%9C%E3%83%83%E3%83%81%E3%83%A3",
-    "qid": "Q3285658",
-    "source_wiki": "Wikipedia（日本語版）「ボッチャ」",
-    "source_image": "画像:Stig Morten Skjæran / Wikimedia Commons / CC BY-SA 3.0"
+    "title": "爆発する葉巻の秘密",
+    "text": "爆発する葉巻は火を点けると間もなく破裂する仕組みの悪ふざけ用アイテムである。点火部分の近くにごく微量の化学爆薬や熱で破裂する装置が仕込まれており、実害を与えないドッキリとして使われた。しかし思わぬ負傷のリスクが高いため製造と販売は減少していった。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Exploding_cigar_comic_%28darkened%29.png/1280px-Exploding_cigar_comic_%28darkened%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "is_ai_illustration": false,
+    "image_caption": "（新聞に描かれた爆発葉巻）",
+    "url": "https://en.wikipedia.org/wiki/Exploding_cigar",
+    "qid": "Q2662498",
+    "source_wiki": "Wikipedia（英語版）「Exploding cigar」",
+    "source_image": "画像:F. Fox / Wikimedia Commons / Public domain"
   },
   "tomorrow_preview": [
-    "鉄筋コンクリート船の謎",
-    "1912年のポーカー映画",
-    "9.11テロ事件の真実"
+    "死ぬことが違法とされる驚きの法律",
+    "深刻なバター不足を招いた経済危機",
+    "人形を巡って勃発した激しい暴動事件"
   ]
 }
