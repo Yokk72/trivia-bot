@@ -1,4 +1,5 @@
 import datetime
+import glob
 import json
 import os
 import sys
@@ -14,6 +15,7 @@ from writer import generate_bundle_with_gemini
 
 JST = ZoneInfo("Asia/Tokyo")
 RENDER_DATA_PATH = os.path.join("output", "latest_render_data.json")
+MAX_KEEP_PNGS = 14
 
 
 def get_sheets_client():
@@ -124,6 +126,19 @@ def record_to_ledger(history_ws, schedule_ws, now_jst: datetime.datetime, render
         print(f"[WARN] 台帳への記録に失敗しました: {e}")
 
 
+def cleanup_old_pngs(output_dir: str = "output", keep_count: int = MAX_KEEP_PNGS):
+    """GitHubリポジトリ肥大化防止：古い生成PNGを自動削除し直近keep_count枚だけ残す"""
+    files = sorted(glob.glob(os.path.join(output_dir, "trivia_*.png")))
+    if len(files) <= keep_count:
+        return
+    for old_path in files[:-keep_count]:
+        try:
+            os.remove(old_path)
+            print(f"[INFO] 古いPNG画像を削除しました: {old_path}")
+        except Exception as e:
+            print(f"[WARN] 古いPNG削除スキップ ({old_path}): {e}")
+
+
 def main():
     os.makedirs("output", exist_ok=True)
 
@@ -151,11 +166,20 @@ def main():
 
     history_ws, schedule_ws, used_titles, used_urls, used_qids, recent_cats = init_and_read_ledger(spreadsheet_id)
 
-    # Step 1 & 2: 通常6件＋ランダム3件（分離検索・最大9件）→ 4軸10点満点評価
-    candidates = discover_and_score_candidates(used_titles=used_titles, recent_categories=recent_cats)
+    # Step 1 & 2: Gemini無料枠＋Wikipedia公式APIで最大9件を実在確認＆4軸10点評価
+    candidates = discover_and_score_candidates(
+        used_titles=used_titles,
+        used_urls=used_urls,
+        recent_categories=recent_cats,
+    )
 
     # Step 3: 上位2題＋Python乱数1題を選定し、確定3題のみ詳細調査（日本語版優先・実画像探索・代替補充）
-    selected = select_and_verify_three(candidates, used_urls=used_urls, used_qids=used_qids, recent_categories=recent_cats)
+    selected = select_and_verify_three(
+        candidates,
+        used_urls=used_urls,
+        used_qids=used_qids,
+        recent_categories=recent_cats,
+    )
 
     # Step 4: 原稿執筆（小見出し必須・キーファクト5原則・Few-Shot反映）
     bundle = generate_bundle_with_gemini(selected)
@@ -172,6 +196,7 @@ def main():
     with open("output/latest_filename.txt", "w", encoding="utf-8") as f:
         f.write(filename)
 
+    cleanup_old_pngs()
     record_to_ledger(history_ws, schedule_ws, now_jst, render_data["articles"], bundle.tomorrow_titles)
     print(f"[INFO] 画像生成完了: {out_path}")
 
