@@ -21,8 +21,8 @@
       --top-left-pct: 50%;
       --body-size: 22.5px;
       --body-lh: 1.68;
-      --sources-size: 15.5px;
-      --preview-font-size: 36px;
+      --sources-size: 13.5px;
+      --preview-font-size: 32px;
     }
 
     * {
@@ -43,7 +43,7 @@
     .newspaper-page {
       width: var(--page-width);
       background-color: var(--bg-paper);
-      padding: 28px 38px 26px;
+      padding: 26px 38px 26px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -55,43 +55,44 @@
       padding: 0 2px;
     }
 
-    /* ヘッダー */
+    /* ヘッダー（案A：王道・クラシック新聞マストヘッド型） */
     .page-header {
-      position: relative;
-      border-bottom: 2.5px solid var(--text-main);
-      padding-bottom: 10px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      border-top: 4px double var(--text-main);
+      border-bottom: 4px double var(--text-main);
+      padding: 12px 6px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
     }
 
     .header-date {
-      position: absolute;
-      left: 0;
-      top: 2px;
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
-      font-size: 25px;
-      letter-spacing: 0.03em;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      justify-self: start;
+      white-space: nowrap;
     }
 
     .header-main-title {
       font-family: 'Noto Serif JP', serif;
       font-weight: 700;
-      text-align: center;
-      line-height: 1.15;
-    }
-
-    .header-main-title .line1 {
-      display: block;
-      font-size: 40px;
+      font-size: 50px;
+      line-height: 1.1;
       letter-spacing: 0.05em;
+      text-align: center;
+      white-space: nowrap;
     }
 
-    .header-main-title .line2 {
-      display: block;
-      font-size: 66px;
+    .header-edition {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 19px;
       letter-spacing: 0.06em;
+      justify-self: end;
+      white-space: nowrap;
+      opacity: 0.9;
     }
 
     /* 記事共通 */
@@ -187,14 +188,13 @@
       display: block;
     }
 
-    /* 縦長写真・外部画像などで必要な場合のみJSから適用する自然トリミング */
     .figure-wrap img.auto-crop {
       object-fit: cover;
       object-position: center 22%;
     }
 
     .caption {
-      font-size: 16px;
+      font-size: 15.5px;
       line-height: 1.35;
       margin-top: 6px;
       color: var(--text-main);
@@ -293,29 +293,85 @@
       clear: both;
     }
 
-    /* 最下段 */
+    /* 最下段：左（ちょこっと雑学＋出典・注釈） / 右（明日の雑学3選） */
     .page-footer {
       display: flex;
       gap: 22px;
       align-items: stretch;
     }
 
-    .sources-box {
-      width: 47%;
-      max-width: 49%;
-      background-color: var(--bg-paper);
-      padding: 2px 0;
-      font-size: var(--sources-size);
-      line-height: 1.38;
+    .footer-left-col {
+      width: 50%;
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
-      gap: 5px;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mini-trivia-box {
+      border-top: 2px solid var(--border-line);
+      border-bottom: 1px solid var(--border-line);
+      padding: 9px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-badge {
+      background-color: var(--mat-subhead);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 2px 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-title {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .mini-content {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .mini-thumb {
+      width: 112px;
+      height: 84px;
+      object-fit: cover;
+      object-position: center 22%;
+      flex-shrink: 0;
+      border: 1px solid rgba(140, 130, 112, 0.45);
+    }
+
+    .mini-text {
+      font-size: 15.5px;
+      line-height: 1.5;
+      text-align: justify;
+    }
+
+    .sources-box {
+      background-color: var(--bg-paper);
+      font-size: var(--sources-size);
+      line-height: 1.36;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .sources-title {
       font-weight: 700;
-      font-size: 18px;
+      font-size: 15px;
       margin-bottom: 1px;
     }
 
@@ -324,8 +380,8 @@
     }
 
     .source-sub {
-      font-size: 0.88em;
-      opacity: 0.92;
+      font-size: 0.9em;
+      opacity: 0.88;
     }
 
     .preview-box {
@@ -366,7 +422,7 @@
 
     .preview-item {
       background-color: var(--mat-keyfact);
-      padding: 7px 14px;
+      padding: 8px 14px;
       font-family: 'Noto Sans JP', sans-serif;
       font-weight: 700;
       font-size: var(--preview-font-size);
@@ -382,10 +438,8 @@
   <main class="newspaper-page">
     <header class="page-header">
       <div class="header-date">{{ date_str }}</div>
-      <h1 class="header-main-title">
-        <span class="line1">Wikipediaで見つけた</span>
-        <span class="line2">雑学3選</span>
-      </h1>
+      <h1 class="header-main-title">Wikipediaで見つけた 雑学3選</h1>
+      <div class="header-edition">{{ edition_str }}</div>
     </header>
 
     {% set a1 = articles[0] %}
@@ -457,18 +511,40 @@
     </section>
 
     <footer class="page-footer">
-      <div class="sources-box">
-        <div class="sources-title">注釈・出典</div>
-        {% for art in articles %}
-        {% set num_str = "01" if loop.index == 1 else ("02" if loop.index == 2 else "03") %}
-        <div class="source-entry">
-          <div><strong>{{ num_str }}</strong> {{ art.source_wiki }}</div>
-          {% if art.source_image %}
-          <div class="source-sub">{{ art.source_image }}</div>
+      <div class="footer-left-col">
+        {% if mini_trivia %}
+        <div class="mini-trivia-box">
+          <div class="mini-header">
+            <span class="mini-badge">ちょこっと雑学</span>
+            <span class="mini-title">{{ mini_trivia.title }}</span>
+          </div>
+          <div class="mini-content">
+            {% if mini_trivia.image_url %}
+            <img class="mini-thumb" src="{{ mini_trivia.image_url }}" alt="{{ mini_trivia.title }}">
+            {% endif %}
+            <p class="mini-text">{{ mini_trivia.text }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="sources-box">
+          <div class="sources-title">注釈・出典</div>
+          {% for art in articles %}
+          {% set num_str = "01" if loop.index == 1 else ("02" if loop.index == 2 else "03") %}
+          <div class="source-entry">
+            <strong>{{ num_str }}</strong> {{ art.source_wiki }}
+            {% if art.source_image %}<span class="source-sub"> ／ {{ art.source_image }}</span>{% endif %}
+          </div>
+          {% endfor %}
+          {% if mini_trivia %}
+          <div class="source-entry">
+            <strong>小</strong> {{ mini_trivia.source_wiki }}
+            {% if mini_trivia.source_image %}<span class="source-sub"> ／ {{ mini_trivia.source_image }}</span>{% endif %}
+          </div>
           {% endif %}
         </div>
-        {% endfor %}
       </div>
+
       <div class="preview-box">
         <div class="preview-header">
           <span class="preview-heading">明日の雑学3選</span>
