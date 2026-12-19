@@ -1,111 +1,122 @@
 {
-  "date_str": "2026.12.19",
-  "edition_str": "土曜日・朝刊",
-  "tomorrow_str": "2026.12.20",
+  "date_str": "2026.12.20（日）",
+  "tomorrow_str": "2026.12.21（月）",
   "articles": [
     {
-      "category": "文化・風習",
-      "title": "急斜面を転がるチーズを追え",
-      "keyfact_col1": "時速百十二キロの塊",
-      "keyfact_col2": "二百年以上続く奇祭",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg/1280px-A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%BC%E3%82%BA%E8%BB%A2%E3%81%8C%E3%81%97%E7%A5%AD%E3%82%8A",
-      "qid": "Q240682",
-      "caption": "クーパーズヒルの急斜面を滑り落ちる競技者たち",
+      "category": "遊び・スポーツ",
+      "title": "車移動や薬物投与の五輪競走",
+      "keyfact_col1": "完走わずか十四名",
+      "keyfact_col2": "走行距離四十粁",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Marathon_Hicks1904.jpg/1280px-Marathon_Hicks1904.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "url": "https://en.wikipedia.org/wiki/Athletics_at_the_1904_Summer_Olympics_%E2%80%93_Men%27s_marathon",
+      "qid": "Q499079",
+      "caption": "支えられながら歩く優勝者ヒックス",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "イングランドのクーパーズヒルでは、春の休日に丸型の<span class=\"hl\">ダブルグロスターチーズ</span>を丘の頂上から転がす伝統行事が行われている。急な斜面を猛スピードで滑り落ちる塊を追いかけ、ふもとの決勝線へ最初に飛び込んだ者がそのチーズを手にできる。"
+          "html": "一九〇四年八月三十日、米国<span class=\"hl\">セントルイス五輪</span>の男子マラソンが約四十キロの距離で行われた。大会運営の不手際から給水は極めて乏しく、選手たちは一日のうちで最も暑い時間帯に砂埃が舞う田舎道を走らされた。"
         },
         {
           "type": "paragraph",
-          "html": "一秒先に放たれたチーズは<span class=\"hl\">時速百十二キロメートル</span>にも達し、観客をなぎ倒す勢いとなるため追いつくことは至難の業だ。レース前には最寄りの酒場で競技者が景気づけの一杯をあおり、レース後には疲労回復に集う光景が風物詩となっている。"
+          "html": "出場した七カ国三十二名のうち、完走を果たせたのはわずか十四名にとどまった。最初にゴールへ現れて勝者として迎えられたフレデリック・ロルツは、レース途中で車に乗って移動していたことが発覚し、後に<span class=\"hl\">失格処分</span>となった。"
         },
         {
           "type": "subhead",
-          "text": "有料化に怒る参加者たち"
+          "text": "昼寝や幻覚の珍事続出"
         },
         {
           "type": "paragraph",
-          "html": "祭りの起源には偶然説や古代の異教信仰説もあるが、証拠はない。年々人気を博し二〇〇九年には一万五千人近くが殺到した。安全対策として有料席の設置や<span class=\"hl\">参加費徴収</span>が計画されたが、反発した人々から脅迫状が届く騒動に発展し運営中止に追い込まれた。"
+          "html": "繰り上がりで優勝したトーマス・ヒックスも極限状態に陥っていた。走行中に指導者からブランデーや生卵に加え、有毒な<span class=\"hl\">ストリキニーネ</span>を投与された副作用により、幻覚症状を引き起こして卒倒寸前でゴールした。"
+        },
+        {
+          "type": "paragraph",
+          "html": "さらに四位となったアンダリン・カバハルは、レース途中で腐ったリンゴを口にした後に<span class=\"hl\">昼寝</span>を取るなど、不手際と混乱の中で珍事が相次いだ。過酷な環境とずさんな管理が生んだ伝説的な大荒れのレースである。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「チーズ転がし祭り」",
-      "source_image": "画像:Dave Farrance / Wikimedia Commons / CC BY-SA 3.0"
-    },
-    {
-      "category": "歴史・考古学",
-      "title": "長剣と弓で駆けた英国将校",
-      "keyfact_col1": "敵下士官を弓で射倒す",
-      "keyfact_col2": "四十二名の捕虜を獲得",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Jackchurchill.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%B8%E3%83%A3%E3%83%83%E3%82%AF%E3%83%BB%E3%83%81%E3%83%A3%E3%83%BC%E3%83%81%E3%83%AB",
-      "qid": "Q1099149",
-      "caption": "剣を手にして訓練を指揮するジャック・チャーチル",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "自動火器が普及した第二次世界大戦の最前線に、中世の如き弓矢と大剣を携えて出撃した風変わりな軍人がいた。英国陸軍の<span class=\"hl\">ジャック・チャーチル</span>中佐である。彼は「士官たる者は剣を持たずに戦場へ赴くべきではない」という確固たる信念を抱いていた。"
-        },
-        {
-          "type": "paragraph",
-          "html": "一九四〇年五月の戦闘において、彼は<span class=\"hl\">ロングボウ</span>で矢を放ちドイツ軍の下士官を倒した。大戦中に弓で敵を殺傷した記録が残る唯一の英国軍人となった彼は、危険な任務を求めてコマンド部隊へ志願し、各地の過酷な奇襲作戦へと身を投じていく。"
-        },
-        {
-          "type": "subhead",
-          "text": "戦場に響くバグパイプ"
-        },
-        {
-          "type": "paragraph",
-          "html": "青年期に映画出演や世界大会出場を果たすほどのアーチェリーとバグパイプの腕前を持っていた彼は、ノルウェー上陸作戦でも楽器を奏でてから手榴弾を投じた。腰に名刀<span class=\"hl\">クレイモア</span>を提げて侵攻したイタリア戦線では、実に四十二名もの捕虜を捕らえた。"
-        }
-      ],
-      "source_wiki": "Wikipedia（日本語版）「ジャック・チャーチル」",
+      "source_wiki": "Wikipedia（英語版）「Athletics at the 1904 Summer Olympics – Men's marathon」",
       "source_image": "画像:Wikimedia Commons / Public domain"
     },
     {
       "category": "奇妙な事物・珍現象",
-      "title": "すべてを飲み込む飢餓の身体",
-      "keyfact_col1": "十五人分を平らげる胃",
-      "keyfact_col2": "軍事機密運ぶ便の諜報",
+      "title": "異常な食欲で生きた動物も呑む男",
+      "keyfact_col1": "一食で十五人分平らぐ",
+      "keyfact_col2": "体重同じ雄牛の四分一",
       "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/M%C3%A9moire_sur_la_polyphagie_I.jpg/1280px-M%C3%A9moire_sur_la_polyphagie_I.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
       "url": "https://ja.wikipedia.org/wiki/%E3%82%BF%E3%83%A9%E3%83%BC%E3%83%AB_(%E8%8A%B8%E4%BA%BA)",
       "qid": "Q456200",
-      "caption": "ペルシー男爵が著した過食症に関する医学論文の扉絵",
+      "caption": "ペルシー男爵の大食症に関する医学記録",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "十八世紀末のフランスに、底知れぬ食欲を抱えた<span class=\"hl\">タラール</span>という芸人がいた。十代で雄牛の四分の一を一日で平らげ、親に家を追い出された彼は、石やコルク、生きた動物を丸呑みする大道芸で日銭を稼ぎ、やがてフランス革命軍の一兵卒となった。"
+          "html": "十八世紀末のフランスに、<span class=\"hl\">底知れぬ飢え</span>を抱え続けたタラールという芸人がいた。十代で雄牛の四分の一を一日で平らげるほどの食欲を示し、貧困の両親に家を追われた彼は、大道芸人となって生きた動物や大量の石、コルクを丸呑みして喝采を浴びた。"
         },
         {
           "type": "paragraph",
-          "html": "軍用食を通常の四倍与えられても飢餓感は収まらず、入院先の医学実験では一食<span class=\"hl\">十五人分</span>の食事を完食した。さらに生きた猫や仔犬を食し、ウナギを一匹噛まずに飲み込んだが、これほどの異常な暴食を続けても彼の体重は常に低体重のままであった。"
+          "html": "フランス革命軍に入隊後も四倍の軍用配給で満足できず、側溝や掃き溜めの残飯をあさった。医学実験では一食で<span class=\"hl\">十五人分</span>の料理を平らげ、猫や蛇、子犬を生きたまま食し、ウナギを一匹噛まずに呑み込んでみせたが、体重は常に低体重のままだった。"
         },
         {
           "type": "subhead",
-          "text": "スパイ任務と病院追放"
+          "text": "軍の密書運びから病院脱走へ"
         },
         {
           "type": "paragraph",
-          "html": "将軍はこの能力に目をつけ、<span class=\"hl\">重要書類</span>を呑み込ませて排泄物から回収する配達人に起用したが、敵軍に捕らえられ模擬処刑を受ける。帰還後、治療を試みるも制御できず、患者の血を啜り乳児を食べた疑いまでかけられて病院を追放される結末を迎えた。"
+          "html": "アレクサンドル・ド・ボアルネ将軍は彼の特異な胃袋に目をつけ、胃の中に<span class=\"hl\">機密文書</span>を納めて敵陣を突破させる伝令係として採用した。しかし最初の任務でプロイセン軍に捕らえられ、手酷い暴行と模擬処刑を受けた末に解放されることとなった。"
+        },
+        {
+          "type": "paragraph",
+          "html": "懲りた彼は食欲を抑えるあらゆる医学処置を試みたが全て失敗した。院内を脱走して肉屋の内臓や<span class=\"hl\">遺体安置所の死体</span>を漁り、一歳児の捕食疑惑まで浮上して追放された。最後は重度の結核と長引く下痢を患い、若くして息を引き取った。"
         }
       ],
       "source_wiki": "Wikipedia（日本語版）「タラール (芸人)」",
       "source_image": "画像:Baron Percy / Wikimedia Commons / Public domain"
+    },
+    {
+      "category": "植物・菌類",
+      "title": "砂漠に孤立した最後の生き残り樹",
+      "keyfact_col1": "二百粁以上も隔離",
+      "keyfact_col2": "地下三十六米へ延びる",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Arbre-du-tenere-1961.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%86%E3%83%8D%E3%83%AC%E3%81%AE%E6%9C%A8",
+      "qid": "Q630678",
+      "caption": "一九六一年に撮影された生前のテネレの木",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "西アフリカのニジェール中央部に広がる<span class=\"hl\">テネレ砂漠</span>に、かつて一本のアカシアの巨木が立っていた。「地球上で最も孤立した場所に立っていた木」として知られ、最も近い別の木から二百キロ以上も離れた不毛の大地に孤独に生育していた。"
+        },
+        {
+          "type": "paragraph",
+          "html": "このテネレの木は、かつて緑豊かだった一帯が砂漠化する前の最後の生き残りとされ、樹齢は約三百年と推定されていた。一九三〇年代後半に井戸を掘った際、その根は深さ三十三メートルから三十六メートル下の<span class=\"hl\">地下水面</span>にまで達していることが判明した。"
+        },
+        {
+          "type": "subhead",
+          "text": "旅人の指標を襲った飲酒運転"
+        },
+        {
+          "type": "paragraph",
+          "html": "広大な砂漠を行き交う遊牧民やキャラバンにとって、この木は塩を運ぶ<span class=\"hl\">重要な道標</span>であり、神秘的な存在として薪にされることもなく大切に保護されていた。しかし一九七三年、酒に酔ったリビア人の運転する<span class=\"hl\">トラックに激突され</span>、あっけなくなぎ倒されてしまった。"
+        },
+        {
+          "type": "paragraph",
+          "html": "なぎ倒された残骸は国立博物館へと移送されて展示され、跡地には金属製の記念碑が建てられた。現在でも現地の地図上には「失われた木」と記され、その存在を今に伝えている。"
+        }
+      ],
+      "source_wiki": "Wikipedia（日本語版）「テネレの木」",
+      "source_image": "画像:Michel Mazeau / Wikimedia Commons / CC BY-SA 2.0"
     }
   ],
   "mini_trivia": {
-    "title": "軍隊対野鳥の戦争",
-    "text": "一九三二年、豪州で農地を荒らす二万羽のエミュー対策に軍の機関銃部隊が投入された。兵士の実戦訓練や農家への支援アピールを兼ねた作戦であり、メディアはこの鳥と軍隊の珍妙な騒動を「エミュー戦争」と報じた。",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Flickr_-_aussiegall_-_Having_a_bad_hair_day.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "url": "https://ja.wikipedia.org/wiki/%E3%82%A8%E3%83%9F%E3%83%A5%E3%83%BC%E6%88%A6%E4%BA%89",
-    "qid": "Q14665",
-    "source_wiki": "Wikipedia（日本語版）「エミュー戦争」",
-    "source_image": "画像:Louise Docker from sydney, Australia / Wikimedia Commons / CC BY 2.0"
+    "title": "欲張ると全部こぼれる杯",
+    "text": "古代ギリシア発祥のピタゴラスのカップは、一定以上注ぐとサイフォンの原理で底から中身が全て流れ出る。この構造は現代の洋式便器にも応用されている。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Coppa_di_Pitagora_01.jpg/1280px-Coppa_di_Pitagora_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "url": "https://ja.wikipedia.org/wiki/%E3%83%94%E3%82%BF%E3%82%B4%E3%83%A9%E3%82%B9%E3%81%AE%E3%82%AB%E3%83%83%E3%83%97",
+    "qid": "Q1258900",
+    "source_wiki": "Wikipedia（日本語版）「ピタゴラスのカップ」",
+    "source_image": "画像:AlessioMela / Wikimedia Commons / CC BY-SA 4.0"
   },
   "tomorrow_preview": [
-    "珍事続出のセントルイス五輪",
-    "街を飲み込んだ糖蜜の大洪水",
-    "悪名高き詩人マッゴナガル"
+    "ウサギを産んだと偽った女性",
+    "突然踊り狂う謎の伝染現象",
+    "中世欧州で行われた動物の裁判"
   ]
 }
