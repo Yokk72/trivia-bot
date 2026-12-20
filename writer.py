@@ -37,12 +37,10 @@ CF_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 MIN_ARTICLE_CHARS = 350
 MIN_MINI_CHARS = 90
 MAX_CHAR_DIFF = 90
-# 軽微なキャプション超過(1〜3字)はrenderer.pyの自動字詰めに任せ、極端な長文暴走のみリトライ
 MAX_TOP_CAPTION_RETRY_LEN = 26
 MAX_BOTTOM_CAPTION_RETRY_LEN = 19
-HEADERS = {"User-Agent": "TriviaMorningBot/7.5 (https://github.com/Yokk72/trivia-bot; bot)"}
+HEADERS = {"User-Agent": "TriviaMorningBot/7.6 (https://github.com/Yokk72/trivia-bot; bot)"}
 
-# 添付参考画像準拠：平面的・シンプル・細い均一輪郭線・パステル無地背景・主役1〜3点の図解風スポットイラスト
 ILLUSTRATION_STYLE_SUFFIX = (
     ", minimalist 2D flat vector spot illustration in a clean Japanese informational graphic style, "
     "simple crisp geometric shapes with thin uniform dark-brown outlines, flat solid muted pastel fills, "
@@ -79,7 +77,7 @@ class ArticleDraft(BaseModel):
     )
     detail_paragraphs: list[ParagraphBlock] = Field(
         min_length=1, max_length=2,
-        description="後半本文（1〜2段落・計190〜230文字）。具体的な事実・後日談・面白い仮説（あれば）・オチで締める"
+        description="後半本文（1〜2段落・計190〜230文字）。具体的な事実・仕組み・後日談・面白い仮説（あれば）・オチで締める"
     )
     image_matches_article: bool = Field(
         description=(
@@ -174,7 +172,6 @@ def _download_image_part(url: str) -> types.Part | None:
 
 
 def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> str:
-    """Cloudflare Workers AI (FLUX.1 [schnell]) 無料枠で平面的なシンプル図解イラストを生成し Data URI で返す"""
     account_id = (os.environ.get("CLOUDFLARE_ACCOUNT_ID") or "").strip()
     api_token = (os.environ.get("CLOUDFLARE_API_TOKEN") or "").strip()
     if not account_id or not api_token:
@@ -214,7 +211,6 @@ def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> 
 
 
 def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, timeout_ms: int = 75_000):
-    """75秒タイムアウト・日次上限モデル自動スキップ・503一時混雑に対する2ラウンド粘りリトライ"""
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
     backoff_seconds = [6, 15]
@@ -300,23 +296,25 @@ def generate_bundle_with_gemini(
         "1. **【事実厳守・創作禁止】** 提供された資料に記載のない事実・年号・心情推測は一切書かないこと。\n"
         "2. **【親記事補足がある場合の構成（重要）】** 記事に『前提対象（親記事）の補足資料』が付いている場合（例：『キャベツ畑暴動』に対する『キャベツ畑人形』）、"
         "**必ず第1段落の中で『そもそも中心対象（例：キャベツ畑人形）とは何なのか・なぜ人気だったのか』を補足資料に基づきわかりやすく説明したうえで**、事件や騒動の経緯へ展開すること。\n"
-        "3. **【面白い仮説・異説は歓迎】** 資料に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある場合は、確実性を明示して取り入れてよい。\n"
-        "4. **【数字表記（誤記防止）】** 本文中の西暦・年代・数量（例：`1940年代`、`1983年`、`2000万リットル`）は**必ず半角アラビア数字**を使うこと。縦書きキーファクトのみ漢数字を原則とする。\n"
-        "5. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
-        "6. **【本編の文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
+        "3. **【抽象的な人物伝・称賛文の禁止（重要）】** 人物が題材の記事であっても、両親の職業や生い立ちの羅列、『先進的なビジョン』『多大な影響』『伝説的な存在』といった抽象的な称賛表現で埋めないこと。"
+        "**必ず『その人物が具体的に何を作り・どんな奇妙な設計や事件を起こしたのか』という具体的な仕組み・数値・エピソードを中核に据えて書くこと**。\n"
+        "4. **【面白い仮説・異説は歓迎】** 資料に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある場合は、確実性を明示して取り入れてよい。\n"
+        "5. **【数字表記（誤記防止）】** 本文中の西暦・年代・数量（例：`1940年代`、`1983年`、`2000万リットル`）は**必ず半角アラビア数字**を使うこと。縦書きキーファクトのみ漢数字を原則とする。\n"
+        "6. **【3アングル原則（重複禁止）】** 各記事で大見出し（title）・キーファクト（col1/col2）・小見出し（subhead）の主要語句や動詞を絶対に被らせないこと。\n"
+        "7. **【本編の文字数】** 本編各記事の本文合計文字数は**410〜470文字（最低370文字以上）**にすること。\n"
         "   - `intro_paragraphs`: 2段落合計で220〜250文字（1段落110〜130文字）\n"
         "   - `detail_paragraphs`: 1〜2段落合計で190〜220文字\n"
-        "7. **【ちょこっと雑学の品質と文字数（超重要）】** `mini_trivia.text` は必ず**110〜150文字（2〜3文・最低95文字以上）**で書くこと。\n"
+        "8. **【ちょこっと雑学の品質と文字数（超重要）】** `mini_trivia.text` は必ず**110〜150文字（2〜3文・最低95文字以上）**で書くこと。\n"
         "   - 単なる作品紹介や『独特な世界観が特徴』のような感想文で終わらせず、**必ず『へぇ〜』と驚く具体的な由来・仕組み・意外なオチ**で締めること。\n"
         "   - 見出し・本文・画像キャプションで媒体名（小説／映画等）や用語を絶対に矛盾させないこと。\n"
-        "8. **【実画像の優先採用＆平面的シンプルイラストのプロンプト】**\n"
+        "9. **【実画像の優先採用＆平面的シンプルイラストのプロンプト】**\n"
         "   - Wikipedia記事本体や視覚検閲済みの関連実画像がある場合は、原則 `image_matches_article = true` にすること。\n"
         "   - 画像未取得、または明らかなロゴ・無関係画像の場合のみ `image_matches_article = false` にし、`illustration_prompt_en` を書くこと。\n"
-        "   - **イラスト構図の絶対ルール**：群衆・暴動・街並みなどのごちゃごちゃした場面は絶対に描かないこと。代わりに**『記事の中心となるモノ・象徴物（親記事補足があればその対象物）』を1〜3個だけ、簡素な平面的図解アイコンのように中央へ大きく描く英語描写**にすること（例：ビール瓶2本とジョッキ1つ、漏斗とカメラ、1体の特徴的な布製人形、灯台のある小さな島など）。\n"
-        "9. **【1行キャプション厳守】**\n"
+        "   - **イラスト構図の絶対ルール**：群衆・暴動・街並みなどのごちゃごちゃした場面は絶対に描かないこと。代わりに**『記事の中心となるモノ・象徴物（親記事補足があればその対象物）』を1〜3個だけ、簡素な平面的図解アイコンのように中央へ大きく描く英語描写**にすること。\n"
+        "10. **【1行キャプション厳守】**\n"
         "   - 本編01は**20文字以内**、本編02・03は**14文字以内**、ちょこっと雑学の `image_caption` は括弧なしで**6〜10文字**。\n"
         "   - 数字は半角アラビア数字、本文に出ない人名は入れず体言止め。AIイラスト時のみ本編末尾に`（イラスト）`を付ける。\n"
-        "10. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
+        "11. **【明日予告の一致】** `tomorrow_preview_titles` は、最後に示す『明日予約3件』それぞれの内容を正確に表す10〜14文字の見出しにすること。\n\n"
     )
 
     contents: list = [prompt_header]
@@ -421,7 +419,6 @@ def generate_bundle_with_gemini(
         flush=True,
     )
 
-    # 本文不足・ちょこっと不足・極端なキャプション暴走など重大な欠陥のみ自動修正リトライ
     issues = []
     for idx, (art, ln, cln) in enumerate(zip(bundle.articles, lengths, cap_lens), 1):
         if ln < MIN_ARTICLE_CHARS:
@@ -460,7 +457,6 @@ def generate_bundle_with_gemini(
         except Exception as e:
             print(f"[WARN] 自動修正リトライに失敗したため、1回目の完成原稿をそのまま採用して続行します: {e}", flush=True)
 
-    # 最終段階：実画像がない・不一致の項目のみ Cloudflare Workers AI で平面シンプル図解イラストを生成
     for idx, (art, cand) in enumerate(zip(bundle.articles, main_candidates), 1):
         need_illus = (not cand.get("image_url")) or (not art.image_matches_article)
         if need_illus:
