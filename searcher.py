@@ -17,7 +17,7 @@ except Exception:
     pass
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/7.4 (https://github.com/Yokk72/trivia-bot; bot)"
+    "User-Agent": "TriviaMorningBot/7.5 (https://github.com/Yokk72/trivia-bot; bot)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_GEMINI_ERRORS = (
@@ -93,14 +93,14 @@ def is_minute_quota_error(err_str: str) -> bool:
     )
 
 
-def extract_retry_delay_seconds(err_str: str, default_sec: float = 15.0, max_sec: float = 32.0) -> float:
+def extract_retry_delay_seconds(err_str: str, default_sec: float = 18.0, max_sec: float = 35.0) -> float:
     """エラーメッセージ中の retryDelay（例: '27s'）を抽出して安全な待機秒数を返す"""
     m = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s", err_str or "")
     if not m:
         m = re.search(r"retry in\s+(\d+(?:\.\d+)?)s", err_str or "", re.IGNORECASE)
     if m:
         try:
-            return min(max_sec, max(3.0, float(m.group(1)) + 1.0))
+            return min(max_sec, max(4.0, float(m.group(1)) + 1.0))
         except Exception:
             pass
     return default_sec
@@ -299,9 +299,9 @@ class ParentContextBatchPlan(BaseModel):
 
 
 # ==========================================
-# 共通リトライヘルパー（日次上限自動スキップ＋503耐性強化）
+# 共通リトライヘルパー（60秒タイムアウト・日次上限自動スキップ・503粘り待機）
 # ==========================================
-def _make_client(timeout_ms: int = 35_000):
+def _make_client(timeout_ms: int = 60_000):
     api_key = os.environ["GEMINI_API_KEY"]
     try:
         return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
@@ -309,10 +309,10 @@ def _make_client(timeout_ms: int = 35_000):
         return genai.Client(api_key=api_key)
 
 
-def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_ms: int = 35_000):
+def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_ms: int = 60_000):
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
-    backoff_seconds = [4, 10]
+    backoff_seconds = [6, 15]
 
     for round_idx in range(2):
         active_models = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
@@ -341,7 +341,6 @@ def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_
                     print(f"[WARN] 構造化生成失敗 (round {round_idx + 1} / {model_name} / 試行{attempt}): {e}", flush=True)
                     last_err = e
 
-                    # 日次上限(RPD)到達時は即座にスキップ登録して次モデルへ移行（無駄リトライをゼロ化）
                     if is_daily_quota_error(err_str):
                         EXHAUSTED_DAILY_MODELS.add(model_name)
                         print(f"[INFO] {model_name} は日次上限(RPD)のため今回実行中は自動スキップします。", flush=True)
@@ -350,21 +349,20 @@ def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_
                     if "504" in err_str or "DEADLINE_EXCEEDED" in err_str:
                         break
 
-                    # 分次上限(RPM)の場合は他モデルが空いていればそちらへ、最後の1モデルなら指定秒待機
                     if is_minute_quota_error(err_str):
                         remaining_other = [m for m in active_models if m != model_name and m not in EXHAUSTED_DAILY_MODELS]
                         if remaining_other and attempt == 1:
                             print(f"[INFO] {model_name} が分次上限(RPM)のため別モデルへ一時切替します...", flush=True)
                             break
                         if attempt < len(backoff_seconds):
-                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=15.0)
+                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=18.0)
                             print(f"[INFO] 分次上限(RPM)のため {sleep_for:.1f}秒待機して再試行します...", flush=True)
                             time.sleep(sleep_for)
                             continue
                         break
 
                     if any(code in err_str for code in RETRYABLE_GEMINI_ERRORS) and attempt < len(backoff_seconds):
-                        sleep_for = wait_sec + random.uniform(0.5, 1.5)
+                        sleep_for = wait_sec + random.uniform(0.5, 2.0)
                         print(f"[INFO] 一時混雑/エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
                         time.sleep(sleep_for)
                         continue
@@ -372,8 +370,8 @@ def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_
 
         remaining_after_round = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
         if round_idx == 0 and remaining_after_round:
-            print("[INFO] 全稼働モデルで一時失敗したため、15秒待機して2周目の再試行を実行します...", flush=True)
-            time.sleep(15)
+            print("[INFO] 全稼働モデルで一時失敗したため、25秒待機して2周目の再試行を実行します...", flush=True)
+            time.sleep(25)
         elif not remaining_after_round:
             break
 
@@ -542,6 +540,39 @@ def _fetch_true_random_wiki(
     return None
 
 
+def _build_fallback_scores(raw_candidates: list[dict], recent_categories: list[str]) -> list[dict]:
+    """案A：採点APIが503/504で一時全滅した場合の安全フォールバック簡易スコアリング"""
+    preferred_cats = [c for c in CATEGORIES if c not in recent_categories[-6:]] or list(CATEGORIES)
+    evaluated = []
+    for idx, c in enumerate(raw_candidates):
+        ex = c.get("extract", "")
+        is_foreign_only = not c.get("has_ja_wiki", True)
+        is_plain = _looks_like_plain_geo_bio_or_fiction(ex)
+        depth = 7.0 if len(ex) >= 320 else 4.5
+        base = 72.0 if c.get("discovery_mode") == "normal" else 62.0
+        bonus = 8.0 if (is_foreign_only and not is_plain and depth >= 5.0) else 0.0
+        item = dict(c)
+        item.update({
+            "category": preferred_cats[idx % len(preferred_cats)],
+            "region": "不明",
+            "era": "不明",
+            "is_true_story": True,
+            "is_plain_geo_or_bio": is_plain,
+            "is_plain_fiction_synopsis": False,
+            "has_clear_trivia_hook": not is_plain,
+            "is_duplicate_of_past": False,
+            "is_foreign_only": is_foreign_only,
+            "surprise_10": 7.0,
+            "fun_10": 7.0,
+            "depth_10": depth,
+            "image_search_queries": [c["wiki_title"]],
+            "total_score": round(base + bonus, 2),
+        })
+        evaluated.append(item)
+    filtered = [x for x in evaluated if not x["is_plain_geo_or_bio"]]
+    return filtered or evaluated
+
+
 def discover_and_score_candidates(
     past_topic_records: list[str],
     used_urls: set[str],
@@ -551,8 +582,9 @@ def discover_and_score_candidates(
     target_count: int = 9,
 ) -> list[dict]:
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
-    past_for_plan = " / ".join(past_topic_records[-100:]) if past_topic_records else "なし"
-    past_for_score = "\n".join(f"- {t}" for t in past_topic_records[-120:]) if past_topic_records else "なし（初回）"
+    # 504対策の軽量化：AIへ渡す既出リストは直近60件に圧縮（URL/Q-ID/記事名の機械ブロックは全件対象）
+    past_for_plan = " / ".join(past_topic_records[-60:]) if past_topic_records else "なし"
+    past_for_score = "\n".join(f"- {t}" for t in past_topic_records[-60:]) if past_topic_records else "なし（初回）"
 
     picked_angles = random.sample(DISCOVERY_ANGLES, 4)
     if DISCOVERY_ANGLES[0] not in picked_angles and random.random() < 0.6:
@@ -573,12 +605,18 @@ def discover_and_score_candidates(
         "- Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
         "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、**単なる小説・映画・ドラマ・ゲームのあらすじや世界観紹介**（フィクション関連は実在の奇妙な制作裏話・騒動・珍記録がある記事のみ可）。\n"
         "- **【既出・類似テーマ厳禁】** 以下の既出題材と同じ記事はもちろん、**言語違い・別記事名であっても同じ事件・人物・モノ・実質的に話題がかぶる題材は絶対に提案しないこと**。\n"
-        f"- 既出題材一覧（新しい順に近い最新100件）：{past_for_plan}\n"
+        f"- 既出題材一覧（直近60件）：{past_for_plan}\n"
         f"- 直近の配信カテゴリ：{recent_cat_str}\n"
     )
 
     print(f"[INFO] 候補探索を開始します（目標プール数: {target_count}件）...", flush=True)
-    plan = _call_gemini_structured(plan_prompt, SearchPlan, temperature=0.88)
+    plan_targets: list[SearchTarget] = []
+    try:
+        plan = _call_gemini_structured(plan_prompt, SearchPlan, temperature=0.88, timeout_ms=60_000)
+        plan_targets = list(plan.targets)
+    except Exception as e:
+        print(f"[WARN] 候補立案APIが一時失敗したため、Wikipediaランダム取得でフォールバック続行します: {e}", flush=True)
+
     normal_candidates = []
     seen_urls = set(used_urls)
     seen_qids = set(used_qids)
@@ -595,7 +633,7 @@ def discover_and_score_candidates(
         if tk:
             seen_wiki_keys.add(tk)
 
-    for tgt in plan.targets:
+    for tgt in plan_targets:
         if len(normal_candidates) >= max(5, target_count - 2):
             break
         lang = tgt.lang.lower().strip()
@@ -610,7 +648,16 @@ def discover_and_score_candidates(
             normal_candidates.append(hit)
 
     random_candidates = []
-    for mode, r_lang, relaxed in (("random", "en", False), ("random_relaxed", random.choice(["ja", "en"]), True)):
+    random_specs = [("random", "en", False), ("random_relaxed", random.choice(["ja", "en"]), True)]
+    if not normal_candidates:
+        # 立案API全滅時のみランダム取得枠を拡張
+        random_specs.extend([
+            ("random", "ja", False),
+            ("random", "en", True),
+            ("random_relaxed", "en", True),
+            ("random_relaxed", "ja", True),
+        ])
+    for mode, r_lang, relaxed in random_specs:
         if len(normal_candidates) + len(random_candidates) >= target_count:
             break
         hit = _fetch_true_random_wiki(r_lang, seen_urls, seen_qids, seen_wiki_keys, relaxed=relaxed)
@@ -637,7 +684,7 @@ def discover_and_score_candidates(
         ja_tag = "日本語版あり" if c.get("has_ja_wiki", True) else "日本語版なし・外国語版限定★"
         cand_lines.append(
             f"[ID:{c['candidate_id']}] ({c['lang']} / {c['discovery_mode']} / {ja_tag}) {c['wiki_title']}\n"
-            f"冒頭要約: {c['extract'][:380]}"
+            f"冒頭要約: {c['extract'][:240]}"
         )
 
     score_prompt = (
@@ -652,12 +699,17 @@ def discover_and_score_candidates(
         "・has_clear_trivia_hook: 読者が『へぇ〜』と納得する具体的な意外性・オチ・由来があるなら true。ただの概要紹介なら false\n"
         "・image_search_queries: Wikipedia記事に画像がない場合にCommons/Openverseで主題そのものの実写真を探す具体的な英語固有名詞1〜2個\n"
         "・カテゴリ（15種から選択）: " + " / ".join(CATEGORIES) + "\n\n"
-        f"【過去の配信済み題材一覧（重複・類似テーマ厳禁）】\n{past_for_score}\n\n"
+        f"【過去の配信済み題材一覧（重複・類似テーマ厳禁・直近60件）】\n{past_for_score}\n\n"
         "【審査対象の候補一覧】\n"
         + "\n\n".join(cand_lines)
     )
     time.sleep(1.0)
-    scoring = _call_gemini_structured(score_prompt, ScoringPool, temperature=0.2)
+    try:
+        scoring = _call_gemini_structured(score_prompt, ScoringPool, temperature=0.2, timeout_ms=60_000)
+    except Exception as e:
+        print(f"[WARN] 候補採点APIが一時失敗したため、簡易スコアリングでフォールバック続行します: {e}", flush=True)
+        return _build_fallback_scores(raw_candidates, recent_categories)
+
     score_map = {s.candidate_id: s for s in scoring.scores}
 
     evaluated = []
@@ -714,9 +766,9 @@ def _filter_semantic_duplicate_scheduled(
     if not tentative_scheduled or not past_topic_records:
         return tentative_scheduled, []
 
-    past_lines = "\n".join(f"- {t}" for t in past_topic_records[-120:])
+    past_lines = "\n".join(f"- {t}" for t in past_topic_records[-60:])
     sched_lines = [
-        f"[ID:{item['candidate_id']}] [{item['effective_lang']}] {item['effective_title']}\n冒頭: {item['full_text'][:260]}"
+        f"[ID:{item['candidate_id']}] [{item['effective_lang']}] {item['effective_title']}\n冒頭: {item['full_text'][:220]}"
         for item in tentative_scheduled
     ]
     prompt = (
@@ -724,12 +776,12 @@ def _filter_semantic_duplicate_scheduled(
         "【判定ルール】\n"
         "- 同じ事件・同じ人物・同じモノ・別記事でも実質的に同じ雑学テーマ（例：『百万の風船が招いた惨劇』既出時の『Balloonfest '86』、『ダンシングマニア』既出時の『1518年の踊りの流行病』）であれば必ず `is_duplicate = true`。\n"
         "- まったく別の話題であれば `is_duplicate = false`。\n\n"
-        f"【過去の配信済み題材一覧】\n{past_lines}\n\n"
+        f"【過去の配信済み題材一覧（直近60件）】\n{past_lines}\n\n"
         "【本日の予約候補】\n" + "\n\n".join(sched_lines)
     )
 
     try:
-        res = _call_gemini_structured(prompt, ScheduledDupCheck, temperature=0.1, timeout_ms=25_000)
+        res = _call_gemini_structured(prompt, ScheduledDupCheck, temperature=0.1, timeout_ms=45_000)
         dup_map = {r.candidate_id: r for r in res.results}
     except Exception as e:
         print(f"[WARN] 予約記事の類似重複チェックをスキップ（機械一致チェックは適用済み）: {e}", flush=True)
@@ -963,7 +1015,7 @@ def _pick_matching_related_image(
             "【厳守ルール】\n"
             "- 出来事の瞬間・実際の現場の現象・実物そのものがはっきり写っている上位写真があれば、その番号(1〜3)を選ぶこと。\n"
             "- **雰囲気だけの別イベント写真・無関係な風景・単なるイメージ写真・元の写真と同等以下の場所写真しか見当たらない場合は、必ず `chosen_index = 0`（元の写真を維持）を返すこと。**\n\n"
-            f"記事名: {title}\n記事概要: {extract[:450]}\n"
+            f"記事名: {title}\n記事概要: {extract[:400]}\n"
         )
         contents: list = [header, "--- 現在の『元の写真』 ---", current_img_part]
     else:
@@ -972,7 +1024,7 @@ def _pick_matching_related_image(
             "【厳守ルール】\n"
             "- 主題そのものや中心となるモノ（例：騒動の原因となった人形そのもの）を写した実写真・当時の記録画であれば最も適切な番号（1〜3）を選ぶこと。\n"
             "- **雰囲気だけのイメージ写真・無関係な風景・単なるロゴ・別物・文脈不明な写真しか見当たらない場合は、迷わず `chosen_index = 0` を返すこと**（不合格時は専用AIイラストを生成します）。\n\n"
-            f"記事名: {title}\n記事概要: {extract[:450]}\n"
+            f"記事名: {title}\n記事概要: {extract[:400]}\n"
         )
         contents = [header]
 
@@ -981,7 +1033,7 @@ def _pick_matching_related_image(
         contents.append(part)
 
     try:
-        choice = _call_gemini_structured(contents, RelatedImageChoice, temperature=0.1, timeout_ms=25_000)
+        choice = _call_gemini_structured(contents, RelatedImageChoice, temperature=0.1, timeout_ms=45_000)
         if 1 <= choice.chosen_index <= len(loaded):
             picked = loaded[choice.chosen_index - 1][0]
             print(f"[INFO] 関連実画像を採用 (候補{choice.chosen_index}): {choice.reason}", flush=True)
@@ -1002,7 +1054,7 @@ def _enrich_parent_context_batch(candidates: list[dict]) -> list[dict]:
     for idx, cand in enumerate(candidates, 1):
         blocks.append(
             f"[ID:{idx}] 言語: {cand['effective_lang']} / 記事名: {cand['effective_title']}\n"
-            f"本文冒頭:\n{cand['full_text'][:900]}"
+            f"本文冒頭:\n{cand['full_text'][:800]}"
         )
 
     prompt = (
@@ -1014,7 +1066,7 @@ def _enrich_parent_context_batch(candidates: list[dict]) -> list[dict]:
     )
 
     try:
-        batch_plan = _call_gemini_structured(prompt, ParentContextBatchPlan, temperature=0.1, timeout_ms=25_000)
+        batch_plan = _call_gemini_structured(prompt, ParentContextBatchPlan, temperature=0.1, timeout_ms=45_000)
         plan_map = {item.article_index: item for item in batch_plan.items}
     except Exception as e:
         print(f"[WARN] 親記事補足バッチ判定スキップ: {e}", flush=True)
@@ -1134,12 +1186,12 @@ def _maybe_upgrade_weak_wiki_images_batch(candidates: list[dict]) -> list[dict]:
             f"\n--- [ID:{pos}] 記事名: {cand['effective_title']} ---\n"
             f"画像ファイル名: {cand.get('image_file_title', '')}\n"
             f"画像説明: {cand.get('image_description', '')}\n"
-            f"記事概要: {cand['full_text'][:420]}\n"
+            f"記事概要: {cand['full_text'][:360]}\n"
         )
         contents.append(part)
 
     try:
-        batch_judge = _call_gemini_structured(contents, WikiImageStrengthBatch, temperature=0.1, timeout_ms=28_000)
+        batch_judge = _call_gemini_structured(contents, WikiImageStrengthBatch, temperature=0.1, timeout_ms=50_000)
         judge_map = {item.article_index: item for item in batch_judge.items}
     except Exception as e:
         print(f"[WARN] 案B写真強度バッチ判定スキップ: {e}", flush=True)
@@ -1250,7 +1302,13 @@ def verify_and_enrich_candidate(
     used_wiki_keys: set[str],
     min_extract_len: int = 240,
     fetch_image: bool = True,
+    failure_info: dict | None = None,
 ) -> dict | None:
+    def _set_fail(kind: str, detail: str):
+        if failure_info is not None:
+            failure_info["kind"] = kind
+            failure_info["detail"] = detail
+
     lang, title = cand["lang"], cand["wiki_title"]
     article = _fetch_wiki_article(lang, title)
     if not article:
@@ -1260,12 +1318,14 @@ def verify_and_enrich_candidate(
     time.sleep(0.3)
     if not article:
         print(f"[INFO] 除外(記事未取得): [{lang}] {title}", flush=True)
+        _set_fail("fetch_error", "Wikipedia記事未取得")
         return None
 
     qid = (article.get("qid") or "").strip().upper()
     dup_reason = _is_mechanically_used(article["url"], qid, article["title"], used_urls, used_qids, used_wiki_keys)
     if dup_reason:
         print(f"[INFO] 除外({dup_reason}): [{lang}] {article['title']}", flush=True)
+        _set_fail("duplicate", dup_reason)
         return None
 
     effective, secondary = article, None
@@ -1273,6 +1333,7 @@ def verify_and_enrich_candidate(
     if lang != "ja" and article.get("ja_title"):
         if normalize_title_key(article["ja_title"]) in used_wiki_keys:
             print(f"[INFO] 除外(日本語版記事名が既出): [{lang}] {article['title']} -> ja:{article['ja_title']}", flush=True)
+            _set_fail("duplicate", "日本語版記事名が既出")
             return None
         ja_art = _fetch_wiki_article("ja", article["ja_title"])
         time.sleep(0.3)
@@ -1281,6 +1342,7 @@ def verify_and_enrich_candidate(
             ja_dup = _is_mechanically_used(ja_art["url"], ja_qid, ja_art["title"], used_urls, used_qids, used_wiki_keys)
             if ja_dup:
                 print(f"[INFO] 除外(リンク先日本語版が{ja_dup}): {ja_art['title']}", flush=True)
+                _set_fail("duplicate", f"リンク先日本語版が{ja_dup}")
                 return None
             if len(ja_art["extract"]) >= min_extract_len:
                 if not qid or not ja_qid or ja_qid == qid:
@@ -1289,9 +1351,11 @@ def verify_and_enrich_candidate(
 
     if not effective["url"]:
         print(f"[INFO] 除外(URL空): {effective['title']}", flush=True)
+        _set_fail("fetch_error", "記事URLが空")
         return None
     if len(effective["extract"]) < min_extract_len:
         print(f"[INFO] 除外(本文不足 {len(effective['extract'])}字): {effective['title']}", flush=True)
+        _set_fail("short_extract", f"本文不足({len(effective['extract'])}字)")
         return None
 
     img_info = None
@@ -1436,7 +1500,18 @@ def select_main_and_mini_and_tomorrow(
     local_past_topics = list(past_topic_records)
     used_cats: set[str] = set()
 
-    # Step A: 予約記事の検証（案A：既出重複記事は機械判定＋類似テーマ判定で自動スキップ）
+    # Step A: 予約キューの詳細ログ出力＋検証（明確な重複のみ重複スキップ、一時エラーは予約済みのまま温存）
+    if scheduled_items:
+        print(f"[INFO] 予約キュー読み込み: {len(scheduled_items)}件（優先順に表示）", flush=True)
+        for pos, sch in enumerate(scheduled_items[:6], 1):
+            print(
+                f"[INFO]   予約#{pos} (行{sch['row_idx']} / 予定日:{sch.get('date', '-')}) "
+                f"[{sch['lang']}] {sch['wiki_title']}（予告: {sch.get('preview_title', '-')}）",
+                flush=True,
+            )
+    else:
+        print("[INFO] 予約キュー読み込み: 0件（新規候補から3題を選定します）", flush=True)
+
     tentative_scheduled: list[dict] = []
     batch_urls = set(local_urls)
     batch_qids = set(local_qids)
@@ -1451,7 +1526,7 @@ def select_main_and_mini_and_tomorrow(
         )
         if pre_dup:
             print(
-                f"[INFO] 予約記事を自動重複スキップ({pre_dup}): [{sch['lang']}] {sch['wiki_title']}",
+                f"[INFO] 予約記事を自動重複スキップ({pre_dup}): 行{sch['row_idx']} [{sch['lang']}] {sch['wiki_title']}",
                 flush=True,
             )
             skipped_scheduled_rows.append(sch["row_idx"])
@@ -1471,14 +1546,25 @@ def select_main_and_mini_and_tomorrow(
             "image_search_queries": sch.get("image_search_queries") or [sch["wiki_title"]],
             "total_score": 100.0,
         }
-        res = verify_and_enrich_candidate(cand, batch_urls, batch_qids, batch_wiki_keys)
+        fail_info: dict = {}
+        res = verify_and_enrich_candidate(cand, batch_urls, batch_qids, batch_wiki_keys, failure_info=fail_info)
         if res:
             res["selection_slot"] = "翌日予約"
             res["scheduled_row_idx"] = sch["row_idx"]
             tentative_scheduled.append(res)
             _register_used_item(res, batch_urls, batch_qids, batch_wiki_keys, [])
-        else:
+        elif fail_info.get("kind") == "duplicate":
+            print(
+                f"[INFO] 予約記事を自動重複スキップ({fail_info.get('detail')}): 行{sch['row_idx']} [{sch['lang']}] {sch['wiki_title']}",
+                flush=True,
+            )
             skipped_scheduled_rows.append(sch["row_idx"])
+        else:
+            print(
+                f"[WARN] 予約記事(行{sch['row_idx']})は一時エラー/取得不足のため『予約済み』のまま温存します: "
+                f"[{sch['lang']}] {sch['wiki_title']} ({fail_info.get('detail', '理由不明')})",
+                flush=True,
+            )
 
     if tentative_scheduled:
         kept_sched, sem_skipped = _filter_semantic_duplicate_scheduled(tentative_scheduled, local_past_topics)
@@ -1503,7 +1589,7 @@ def select_main_and_mini_and_tomorrow(
             if tk:
                 unconsumed_sched_keys.add(tk)
 
-    # Step B: 新規候補探索・採点
+    # Step B: 新規候補探索・採点（採点API全滅時もフォールバック完走）
     pool_target = 8 if len(verified_main) == 3 else 11
     pool = discover_and_score_candidates(
         past_topic_records=local_past_topics,
