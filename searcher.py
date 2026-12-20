@@ -17,7 +17,7 @@ except Exception:
     pass
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/7.5 (https://github.com/Yokk72/trivia-bot; bot)"
+    "User-Agent": "TriviaMorningBot/7.6 (https://github.com/Yokk72/trivia-bot; bot)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_GEMINI_ERRORS = (
@@ -25,7 +25,6 @@ RETRYABLE_GEMINI_ERRORS = (
     "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED"
 )
 
-# 1回の実行プロセス内で日次上限(RPD)に達したモデルを記録し、searcher.py / writer.py 間で共有スキップする
 EXHAUSTED_DAILY_MODELS: set[str] = set()
 
 CATEGORIES = [
@@ -70,7 +69,6 @@ _NON_FREE_SENTINEL = "__NON_FREE__"
 # クォータ判定ヘルパー（writer.py からも共有利用）
 # ==========================================
 def is_daily_quota_error(err_str: str) -> bool:
-    """日次リクエスト上限（RPD）到達エラーかを判定"""
     low = (err_str or "").lower()
     if "429" not in low and "resource_exhausted" not in low:
         return False
@@ -82,7 +80,6 @@ def is_daily_quota_error(err_str: str) -> bool:
 
 
 def is_minute_quota_error(err_str: str) -> bool:
-    """分次リクエスト上限（RPM）到達エラーかを判定"""
     low = (err_str or "").lower()
     if "429" not in low and "resource_exhausted" not in low:
         return False
@@ -94,7 +91,6 @@ def is_minute_quota_error(err_str: str) -> bool:
 
 
 def extract_retry_delay_seconds(err_str: str, default_sec: float = 18.0, max_sec: float = 35.0) -> float:
-    """エラーメッセージ中の retryDelay（例: '27s'）を抽出して安全な待機秒数を返す"""
     m = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s", err_str or "")
     if not m:
         m = re.search(r"retry in\s+(\d+(?:\.\d+)?)s", err_str or "", re.IGNORECASE)
@@ -110,7 +106,6 @@ def extract_retry_delay_seconds(err_str: str, default_sec: float = 18.0, max_sec
 # 重複防止用の正規化ユーティリティ（main.py と共有）
 # ==========================================
 def normalize_wiki_url(url: str) -> str:
-    """Wikipedia URL の表記揺れ（%27 ⇔ '、モバイル版、大文字小文字、末尾スラッシュ）を統一"""
     raw = (url or "").strip()
     if not raw:
         return ""
@@ -126,7 +121,6 @@ def normalize_wiki_url(url: str) -> str:
 
 
 def extract_wiki_title_from_url(url: str) -> str:
-    """Wikipedia URL から記事名（デコード済み）を復元"""
     raw = (url or "").strip()
     if "/wiki/" not in raw:
         return ""
@@ -135,7 +129,6 @@ def extract_wiki_title_from_url(url: str) -> str:
 
 
 def normalize_title_key(title: str) -> str:
-    """記事名・見出しの重複照合用キー（NFKC正規化＋空白・アンダースコア除去＋小文字化）"""
     if not title:
         return ""
     s = unicodedata.normalize("NFKC", title).strip().lower()
@@ -207,7 +200,10 @@ class CandidateScore(BaseModel):
     era: str = Field(description="主な時代")
     is_true_story: bool = Field(description="確認できる実話・珍事件・具体的な出来事や逸話が中心か")
     is_plain_geo_or_bio: bool = Field(
-        description="単なる市町村・行政区・施設・駅の紹介、または特筆すべき珍事件のない普通の人物伝なら true"
+        description=(
+            "単なる市町村・行政区・施設・駅の紹介、または『生涯・功績・先駆性・多大な影響』を称えるだけで"
+            "具体的な珍事件・珍発明・奇行・驚きのオチが薄い一般的な人物伝・伝記なら true"
+        )
     )
     is_plain_fiction_synopsis: bool = Field(
         description=(
@@ -216,7 +212,7 @@ class CandidateScore(BaseModel):
         )
     )
     has_clear_trivia_hook: bool = Field(
-        description="読者が『へぇ〜』と驚く明確な意外性・由来・オチがある雑学なら true。単なる概要紹介だけなら false"
+        description="読者が『へぇ〜』と驚く明確な意外性・由来・オチがある雑学なら true。単なる概要紹介や人物経歴紹介だけなら false"
     )
     is_duplicate_of_past: bool = Field(
         description=(
@@ -491,6 +487,7 @@ def _looks_like_plain_geo_bio_or_fiction(extract: str) -> bool:
         "is a village in", "is a town in", "is a city in", "is a municipality in",
         "is a commune in", "is a district in", "is a railway station",
         "was a politician", "is a footballer", "was an american politician",
+        "was a pioneer of", "was an austrian", "was a slovenian", "was a rocket engineer",
         "日本の政治家", "日本の実業家", "日本のサッカー選手", "日本の野球選手",
         "is a novel by", "is a fantasy novel", "is a science fiction novel",
         "is a television series", "is an american film", "is a video game developed",
@@ -541,7 +538,6 @@ def _fetch_true_random_wiki(
 
 
 def _build_fallback_scores(raw_candidates: list[dict], recent_categories: list[str]) -> list[dict]:
-    """案A：採点APIが503/504で一時全滅した場合の安全フォールバック簡易スコアリング"""
     preferred_cats = [c for c in CATEGORIES if c not in recent_categories[-6:]] or list(CATEGORIES)
     evaluated = []
     for idx, c in enumerate(raw_candidates):
@@ -582,7 +578,6 @@ def discover_and_score_candidates(
     target_count: int = 9,
 ) -> list[dict]:
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
-    # 504対策の軽量化：AIへ渡す既出リストは直近60件に圧縮（URL/Q-ID/記事名の機械ブロックは全件対象）
     past_for_plan = " / ".join(past_topic_records[-60:]) if past_topic_records else "なし"
     past_for_score = "\n".join(f"- {t}" for t in past_topic_records[-60:]) if past_topic_records else "なし（初回）"
 
@@ -597,13 +592,15 @@ def discover_and_score_candidates(
         "- **外国語版 7〜8件**（英語版 `en` を中心に、フランス語 `fr`・ドイツ語 `de`・スペイン語 `es` も可）：\n"
         "  うち **5件以上は『日本語版Wikipediaにはまだ記事がない（未立項の）珍しい海外の実話・珍事件・奇習・珍発明・裏文化』** を積極的に狙うこと。\n"
         "- **日本語版 4〜5件**：日本国内や日本語版に充実した記事がある面白い実話・豆知識。\n\n"
+        "【カテゴリ分散（重要）】\n"
+        "- 12件の候補は**最低6つ以上の異なるカテゴリ**（動物・植物・食べ物・科学・宇宙・日用品・言語・スポーツ・文化・歴史など）へ均等に散らし、**『歴史・考古学』ばかりに偏らせないこと**。\n\n"
         "【本日の重点切り口（これらをバランスよく混ぜること）】\n"
         + "\n".join(f"- {ang}" for ang in picked_angles) + "\n\n"
         "【内訳と方針】\n"
         "- 9〜10件：本編3記事向け。ネットの定番奇譚リストの使い回しに偏らず、マイナーな裏文化・珍技術・日用品の歴史・奇妙な制度や商売・実話を掘り起こすこと。\n"
         "- 2〜3件：ちょこっと雑学向け。**必ず『へぇ〜』と驚く明確な由来・仕組み・意外なオチがある豆知識**（110〜150字で語れるもの）。\n"
         "- Wikipedia本文に「〜とも言われている」「〜という説がある」等の面白い仮説・伝承がある題材も歓迎する。\n"
-        "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、珍事件のない一般的な人物伝、**単なる小説・映画・ドラマ・ゲームのあらすじや世界観紹介**（フィクション関連は実在の奇妙な制作裏話・騒動・珍記録がある記事のみ可）。\n"
+        "- **絶対に避ける題材**：単なる市町村・行政区・駅・商業施設の紹介、**『生涯・功績・先駆性』を語るだけの人物伝・人名記事（人物記事は原則避け、モノ・現象・事件の記事を優先すること）**、単なる小説・映画・ドラマ・ゲームのあらすじ紹介。\n"
         "- **【既出・類似テーマ厳禁】** 以下の既出題材と同じ記事はもちろん、**言語違い・別記事名であっても同じ事件・人物・モノ・実質的に話題がかぶる題材は絶対に提案しないこと**。\n"
         f"- 既出題材一覧（直近60件）：{past_for_plan}\n"
         f"- 直近の配信カテゴリ：{recent_cat_str}\n"
@@ -650,7 +647,6 @@ def discover_and_score_candidates(
     random_candidates = []
     random_specs = [("random", "en", False), ("random_relaxed", random.choice(["ja", "en"]), True)]
     if not normal_candidates:
-        # 立案API全滅時のみランダム取得枠を拡張
         random_specs.extend([
             ("random", "ja", False),
             ("random", "en", True),
@@ -694,9 +690,9 @@ def discover_and_score_candidates(
         "・fun_10 (25%): エピソード・豆知識そのものの面白さ\n"
         "・rarity_10 (20%): 珍しさ・知名度の低さ（『日本語版なし・外国語版限定★』やマイナーな裏文化・珍技術は特に高評価）\n"
         "・depth_10 (20%): 400字以上の長文にできる背景・経緯の充実度（短い豆知識は2〜5点、単なる地名・普通の経歴は0〜2点）\n"
-        "・is_plain_geo_or_bio: 単なる市町村・施設・駅、普通の人物伝なら true\n"
+        "・is_plain_geo_or_bio: 単なる市町村・施設・駅、または『生涯・功績・先駆性』を称えるだけで具体的な珍事件・珍発明・驚きのオチが薄い一般的な人物伝・伝記なら true\n"
         "・is_plain_fiction_synopsis: 小説・映画・ドラマ・漫画・ゲームの単なるあらすじや世界観紹介なら true（実在の奇妙な制作裏話・騒動・珍記録が中心なら false）\n"
-        "・has_clear_trivia_hook: 読者が『へぇ〜』と納得する具体的な意外性・オチ・由来があるなら true。ただの概要紹介なら false\n"
+        "・has_clear_trivia_hook: 読者が『へぇ〜』と納得する具体的な意外性・オチ・由来があるなら true。ただの概要紹介や抽象的な人物経歴なら false\n"
         "・image_search_queries: Wikipedia記事に画像がない場合にCommons/Openverseで主題そのものの実写真を探す具体的な英語固有名詞1〜2個\n"
         "・カテゴリ（15種から選択）: " + " / ".join(CATEGORIES) + "\n\n"
         f"【過去の配信済み題材一覧（重複・類似テーマ厳禁・直近60件）】\n{past_for_score}\n\n"
@@ -1046,7 +1042,6 @@ def _pick_matching_related_image(
 
 
 def _enrich_parent_context_batch(candidates: list[dict]) -> list[dict]:
-    """API節約バッチ版：本編3記事の親記事補足要否を1回のGemini呼び出しでまとめて判定"""
     if not candidates:
         return candidates
 
@@ -1157,7 +1152,6 @@ def _enrich_parent_context_batch(candidates: list[dict]) -> list[dict]:
 
 
 def _maybe_upgrade_weak_wiki_images_batch(candidates: list[dict]) -> list[dict]:
-    """API節約バッチ版（案B）：Wikipedia実写真を持つ最大3記事を1回の視覚判定でまとめて審査"""
     targets: list[tuple[int, dict, types.Part]] = []
     for idx, cand in enumerate(candidates):
         orig_url = cand.get("image_url", "")
@@ -1500,7 +1494,7 @@ def select_main_and_mini_and_tomorrow(
     local_past_topics = list(past_topic_records)
     used_cats: set[str] = set()
 
-    # Step A: 予約キューの詳細ログ出力＋検証（明確な重複のみ重複スキップ、一時エラーは予約済みのまま温存）
+    # Step A: 予約キューの詳細ログ出力＋検証（予告一致のため既存予約は重複でない限り採用）
     if scheduled_items:
         print(f"[INFO] 予約キュー読み込み: {len(scheduled_items)}件（優先順に表示）", flush=True)
         for pos, sch in enumerate(scheduled_items[:6], 1):
@@ -1589,7 +1583,7 @@ def select_main_and_mini_and_tomorrow(
             if tk:
                 unconsumed_sched_keys.add(tk)
 
-    # Step B: 新規候補探索・採点（採点API全滅時もフォールバック完走）
+    # Step B: 新規候補探索・採点
     pool_target = 8 if len(verified_main) == 3 else 11
     pool = discover_and_score_candidates(
         past_topic_records=local_past_topics,
@@ -1672,13 +1666,9 @@ def select_main_and_mini_and_tomorrow(
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
-    # 派生記事の親記事補足（3記事まとめて1回で判定）
     verified_main = _enrich_parent_context_batch(verified_main)
-
-    # 案B：弱い場所写真の判定（最大3記事まとめて1回で視覚判定）
     verified_main = _maybe_upgrade_weak_wiki_images_batch(verified_main)
 
-    # 実写真優先＋最横長記事を上段01へ配置
     kind_rank = {"wiki": 1, "related": 1, "illustration": 0}
     best_top_idx = max(
         range(len(verified_main)),
@@ -1711,7 +1701,7 @@ def select_main_and_mini_and_tomorrow(
             print(f"[INFO] ちょこっと雑学確定: [{res['effective_lang']}] {res['effective_title']} (depth={c.get('depth_10')})", flush=True)
             break
 
-    # Step D: 明日予約3件
+    # Step D: 明日予約3件（3カテゴリ完全分散を最優先する2パス方式）
     local_urls |= unconsumed_sched_urls
     local_wiki_keys |= unconsumed_sched_keys
     tomorrow_reserved: list[dict] = []
@@ -1723,18 +1713,24 @@ def select_main_and_mini_and_tomorrow(
     foreign_tm = [c for c in remaining_for_tm if c.get("is_foreign_only")]
     ordered_tm = foreign_tm[:2] + [c for c in remaining_for_tm if c not in foreign_tm[:2]]
 
-    for c in ordered_tm:
-        if len(tomorrow_reserved) == 3:
-            break
-        if c["candidate_id"] in tried_ids:
-            continue
-        if c["category"] in tm_cats and len(ordered_tm) > 4:
-            continue
-        res = _try_pick(c, "明日予約", min_extract_len=240, fetch_image=False)
-        if res:
-            tomorrow_reserved.append(res)
-            tm_cats.add(res["category"])
+    def _pick_tomorrow_from(cands: list[dict], allow_dup_cat: bool = False):
+        for c in cands:
+            if len(tomorrow_reserved) == 3:
+                break
+            if c["candidate_id"] in tried_ids:
+                continue
+            if not allow_dup_cat and c["category"] in tm_cats:
+                continue
+            res = _try_pick(c, "明日予約", min_extract_len=240, fetch_image=False)
+            if res:
+                tomorrow_reserved.append(res)
+                tm_cats.add(res["category"])
 
+    # パス1：既存プールからカテゴリ被りなしで選定
+    _pick_tomorrow_from(ordered_tm, allow_dup_cat=False)
+
+    # 3件未満なら別カテゴリ狙いで追加探索し、まずカテゴリ被りなしで選定
+    extra_tm: list[dict] = []
     if len(tomorrow_reserved) < 3:
         extra_tm = discover_and_score_candidates(
             past_topic_records=local_past_topics,
@@ -1746,11 +1742,12 @@ def select_main_and_mini_and_tomorrow(
         )
         for idx, c in enumerate(extra_tm, 400):
             c["candidate_id"] = idx
-            if len(tomorrow_reserved) == 3:
-                break
-            res = _try_pick(c, "明日予約", min_extract_len=240, fetch_image=False)
-            if res:
-                tomorrow_reserved.append(res)
+        extra_tm.sort(key=lambda x: x["total_score"], reverse=True)
+        _pick_tomorrow_from(extra_tm, allow_dup_cat=False)
+
+    # パス2：どうしても3件揃わない非常時のみ、未採用候補からカテゴリ緩和で補完
+    if len(tomorrow_reserved) < 3:
+        _pick_tomorrow_from(ordered_tm + extra_tm, allow_dup_cat=True)
 
     if len(tomorrow_reserved) < 3:
         for fb in _fallback_random_wiki_candidates(
