@@ -25,7 +25,7 @@ except Exception:
         low = (err_str or "").lower()
         return ("429" in low or "resource_exhausted" in low) and ("requestsperminute" in low or "per minute limit" in low)
 
-    def extract_retry_delay_seconds(err_str: str, default_sec: float = 15.0, max_sec: float = 32.0) -> float:
+    def extract_retry_delay_seconds(err_str: str, default_sec: float = 18.0, max_sec: float = 35.0) -> float:
         return default_sec
 
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
@@ -37,10 +37,10 @@ CF_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 MIN_ARTICLE_CHARS = 350
 MIN_MINI_CHARS = 90
 MAX_CHAR_DIFF = 90
-# 選択肢2.A：1〜3文字程度の軽微なキャプション超過はrenderer.pyの自動字詰めに任せ、極端な長文暴走のみリトライ
+# 軽微なキャプション超過(1〜3字)はrenderer.pyの自動字詰めに任せ、極端な長文暴走のみリトライ
 MAX_TOP_CAPTION_RETRY_LEN = 26
 MAX_BOTTOM_CAPTION_RETRY_LEN = 19
-HEADERS = {"User-Agent": "TriviaMorningBot/7.4 (https://github.com/Yokk72/trivia-bot; bot)"}
+HEADERS = {"User-Agent": "TriviaMorningBot/7.5 (https://github.com/Yokk72/trivia-bot; bot)"}
 
 # 添付参考画像準拠：平面的・シンプル・細い均一輪郭線・パステル無地背景・主役1〜3点の図解風スポットイラスト
 ILLUSTRATION_STYLE_SUFFIX = (
@@ -142,7 +142,7 @@ class TriviaBundle(BaseModel):
     )
 
 
-def _make_client(timeout_ms: int = 45_000):
+def _make_client(timeout_ms: int = 75_000):
     api_key = os.environ["GEMINI_API_KEY"]
     try:
         return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms))
@@ -213,11 +213,11 @@ def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> 
     return ""
 
 
-def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, timeout_ms: int = 45_000):
-    """日次上限モデル自動スキップ＋503一時混雑に対する2ラウンド粘りリトライ"""
+def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, timeout_ms: int = 75_000):
+    """75秒タイムアウト・日次上限モデル自動スキップ・503一時混雑に対する2ラウンド粘りリトライ"""
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
-    backoff_seconds = [4, 10]
+    backoff_seconds = [6, 15]
 
     for round_idx in range(2):
         active_models = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
@@ -260,14 +260,14 @@ def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, time
                             print(f"[INFO] {model_name} が分次上限(RPM)のため別モデルへ一時切替します...", flush=True)
                             break
                         if attempt < len(backoff_seconds):
-                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=15.0)
+                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=18.0)
                             print(f"[INFO] 分次上限(RPM)のため {sleep_for:.1f}秒待機して再試行します...", flush=True)
                             time.sleep(sleep_for)
                             continue
                         break
 
                     if any(code in err_str for code in RETRYABLE_ERRORS) and attempt < len(backoff_seconds):
-                        sleep_for = wait_sec + random.uniform(0.5, 1.5)
+                        sleep_for = wait_sec + random.uniform(0.5, 2.0)
                         print(f"[INFO] 一時混雑/エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
                         time.sleep(sleep_for)
                         continue
@@ -275,8 +275,8 @@ def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, time
 
         remaining_after_round = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
         if round_idx == 0 and remaining_after_round:
-            print("[INFO] 全稼働モデルで一時失敗したため、15秒待機して2周目の原稿生成リトライを実行します...", flush=True)
-            time.sleep(15)
+            print("[INFO] 全稼働モデルで一時失敗したため、25秒待機して2周目の原稿生成リトライを実行します...", flush=True)
+            time.sleep(25)
         elif not remaining_after_round:
             break
 
@@ -396,7 +396,7 @@ def generate_bundle_with_gemini(
     contents.append("=== 明日予約3件（tomorrow_preview_titles は必ずこの3件に対応させること） ===\n" + "\n".join(tm_lines))
 
     time.sleep(1.0)
-    bundle = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.45, timeout_ms=45_000)
+    bundle = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.45, timeout_ms=75_000)
 
     def _apply_real_image_guard(b: TriviaBundle):
         for art, cand, dl_ok in zip(b.articles, main_candidates, main_dl_flags):
@@ -421,7 +421,7 @@ def generate_bundle_with_gemini(
         flush=True,
     )
 
-    # 選択肢2.A：本文不足・ちょこっと不足・極端なキャプション暴走など重大な欠陥のみ自動修正リトライ
+    # 本文不足・ちょこっと不足・極端なキャプション暴走など重大な欠陥のみ自動修正リトライ
     issues = []
     for idx, (art, ln, cln) in enumerate(zip(bundle.articles, lengths, cap_lens), 1):
         if ln < MIN_ARTICLE_CHARS:
@@ -446,7 +446,7 @@ def generate_bundle_with_gemini(
         print("[INFO] 重大な文字数・キャプション基準未達のため、自動修正リトライを実行します...", flush=True)
         time.sleep(2.0)
         try:
-            bundle_retry = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.4, timeout_ms=45_000)
+            bundle_retry = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.4, timeout_ms=75_000)
             _apply_real_image_guard(bundle_retry)
             retry_lens = [_article_char_count(a) for a in bundle_retry.articles]
             retry_caps = [len(a.caption) for a in bundle_retry.articles]
