@@ -7,6 +7,27 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
+try:
+    from searcher import (
+        EXHAUSTED_DAILY_MODELS,
+        extract_retry_delay_seconds,
+        is_daily_quota_error,
+        is_minute_quota_error,
+    )
+except Exception:
+    EXHAUSTED_DAILY_MODELS = set()
+
+    def is_daily_quota_error(err_str: str) -> bool:
+        low = (err_str or "").lower()
+        return ("429" in low or "resource_exhausted" in low) and ("requestsperday" in low or "per day limit" in low)
+
+    def is_minute_quota_error(err_str: str) -> bool:
+        low = (err_str or "").lower()
+        return ("429" in low or "resource_exhausted" in low) and ("requestsperminute" in low or "per minute limit" in low)
+
+    def extract_retry_delay_seconds(err_str: str, default_sec: float = 15.0, max_sec: float = 32.0) -> float:
+        return default_sec
+
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_ERRORS = (
     "429", "500", "502", "503", "504",
@@ -16,9 +37,10 @@ CF_FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 MIN_ARTICLE_CHARS = 350
 MIN_MINI_CHARS = 90
 MAX_CHAR_DIFF = 90
-MAX_TOP_CAPTION_LEN = 22
-MAX_BOTTOM_CAPTION_LEN = 15
-HEADERS = {"User-Agent": "TriviaMorningBot/7.2 (https://github.com/Yokk72/trivia-bot; bot)"}
+# 選択肢2.A：1〜3文字程度の軽微なキャプション超過はrenderer.pyの自動字詰めに任せ、極端な長文暴走のみリトライ
+MAX_TOP_CAPTION_RETRY_LEN = 26
+MAX_BOTTOM_CAPTION_RETRY_LEN = 19
+HEADERS = {"User-Agent": "TriviaMorningBot/7.4 (https://github.com/Yokk72/trivia-bot; bot)"}
 
 # 添付参考画像準拠：平面的・シンプル・細い均一輪郭線・パステル無地背景・主役1〜3点の図解風スポットイラスト
 ILLUSTRATION_STYLE_SUFFIX = (
@@ -192,36 +214,72 @@ def _generate_cloudflare_illustration(prompt_en: str, fallback_subject: str) -> 
 
 
 def _call_gemini_with_fallback(contents, schema, temperature: float = 0.45, timeout_ms: int = 45_000):
+    """日次上限モデル自動スキップ＋503一時混雑に対する2ラウンド粘りリトライ"""
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
+    backoff_seconds = [4, 10]
 
-    for model_name in MODELS_TO_TRY:
-        for attempt in range(1, 3):
-            try:
-                resp = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=schema,
-                        temperature=temperature,
-                    ),
-                )
-                if resp.parsed is not None:
-                    return resp.parsed
-                raise RuntimeError("response.parsed が None でした")
-            except Exception as e:
-                err_str = str(e)
-                print(f"[WARN] 原稿生成失敗 ({model_name} / 試行{attempt}): {e}", flush=True)
-                last_err = e
-                if "504" in err_str or "DEADLINE_EXCEEDED" in err_str:
+    for round_idx in range(2):
+        active_models = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
+        if not active_models:
+            raise RuntimeError(f"利用可能な全Geminiモデルが日次上限(RPD)に到達しています: {sorted(EXHAUSTED_DAILY_MODELS)}")
+
+        for model_name in active_models:
+            if model_name in EXHAUSTED_DAILY_MODELS:
+                continue
+            for attempt, wait_sec in enumerate(backoff_seconds, start=1):
+                try:
+                    resp = client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            response_schema=schema,
+                            temperature=temperature,
+                        ),
+                    )
+                    if resp.parsed is not None:
+                        return resp.parsed
+                    raise RuntimeError("response.parsed が None でした")
+                except Exception as e:
+                    err_str = str(e)
+                    print(f"[WARN] 原稿生成失敗 (round {round_idx + 1} / {model_name} / 試行{attempt}): {e}", flush=True)
+                    last_err = e
+
+                    if is_daily_quota_error(err_str):
+                        EXHAUSTED_DAILY_MODELS.add(model_name)
+                        print(f"[INFO] {model_name} は日次上限(RPD)のため今回実行中は自動スキップします。", flush=True)
+                        break
+
+                    if "504" in err_str or "DEADLINE_EXCEEDED" in err_str:
+                        break
+
+                    if is_minute_quota_error(err_str):
+                        remaining_other = [m for m in active_models if m != model_name and m not in EXHAUSTED_DAILY_MODELS]
+                        if remaining_other and attempt == 1:
+                            print(f"[INFO] {model_name} が分次上限(RPM)のため別モデルへ一時切替します...", flush=True)
+                            break
+                        if attempt < len(backoff_seconds):
+                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=15.0)
+                            print(f"[INFO] 分次上限(RPM)のため {sleep_for:.1f}秒待機して再試行します...", flush=True)
+                            time.sleep(sleep_for)
+                            continue
+                        break
+
+                    if any(code in err_str for code in RETRYABLE_ERRORS) and attempt < len(backoff_seconds):
+                        sleep_for = wait_sec + random.uniform(0.5, 1.5)
+                        print(f"[INFO] 一時混雑/エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
+                        time.sleep(sleep_for)
+                        continue
                     break
-                if any(code in err_str for code in RETRYABLE_ERRORS) and attempt == 1:
-                    sleep_for = 3.0 + random.uniform(0.3, 1.0)
-                    print(f"[INFO] 一時エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
-                    time.sleep(sleep_for)
-                    continue
-                break
+
+        remaining_after_round = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
+        if round_idx == 0 and remaining_after_round:
+            print("[INFO] 全稼働モデルで一時失敗したため、15秒待機して2周目の原稿生成リトライを実行します...", flush=True)
+            time.sleep(15)
+        elif not remaining_after_round:
+            break
+
     raise RuntimeError(f"原稿生成に失敗しました: {last_err}")
 
 
@@ -363,15 +421,17 @@ def generate_bundle_with_gemini(
         flush=True,
     )
 
+    # 選択肢2.A：本文不足・ちょこっと不足・極端なキャプション暴走など重大な欠陥のみ自動修正リトライ
     issues = []
     for idx, (art, ln, cln) in enumerate(zip(bundle.articles, lengths, cap_lens), 1):
         if ln < MIN_ARTICLE_CHARS:
             issues.append(f"- 記事0{idx}の本文が{ln}文字と不足しています。資料の具体的な事実・経緯を補い410〜450文字にしてください。")
-        limit = MAX_TOP_CAPTION_LEN if idx == 1 else MAX_BOTTOM_CAPTION_LEN
-        if cln > limit:
+        retry_cap_limit = MAX_TOP_CAPTION_RETRY_LEN if idx == 1 else MAX_BOTTOM_CAPTION_RETRY_LEN
+        if cln > retry_cap_limit:
+            target_cap = 20 if idx == 1 else 14
             issues.append(
-                f"- 記事0{idx}のcaption「{art.caption}」({cln}文字)が長すぎます。"
-                f"半角数字を使い**{limit - 1}文字以内**の簡潔な体言止めにしてください。"
+                f"- 記事0{idx}のcaption「{art.caption}」({cln}文字)が大幅に長すぎます。"
+                f"半角数字を使い**{target_cap}文字以内**の簡潔な体言止めにしてください。"
             )
     if diff > MAX_CHAR_DIFF:
         issues.append(f"- 3記事の文字数差が{diff}文字です。全記事400〜450文字に揃えてください。")
@@ -383,19 +443,22 @@ def generate_bundle_with_gemini(
 
     if issues:
         contents.append("【修正指示（該当箇所を必ず直して再出力）】\n" + "\n".join(issues))
-        print("[INFO] 文字数・キャプション基準未達のため、自動修正リトライを実行します...", flush=True)
+        print("[INFO] 重大な文字数・キャプション基準未達のため、自動修正リトライを実行します...", flush=True)
         time.sleep(2.0)
-        bundle_retry = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.4, timeout_ms=45_000)
-        _apply_real_image_guard(bundle_retry)
-        retry_lens = [_article_char_count(a) for a in bundle_retry.articles]
-        retry_caps = [len(a.caption) for a in bundle_retry.articles]
-        retry_mini_len = len(bundle_retry.mini_trivia.text) if bundle_retry.mini_trivia else 0
-        print(
-            f"[INFO] 原稿生成(リトライ)完了（本文: {retry_lens} / ちょこっと: {retry_mini_len}字 / キャプション: {retry_caps}）",
-            flush=True,
-        )
-        if min(retry_lens) >= min(lengths) - 20 and retry_mini_len >= mini_len:
-            bundle = bundle_retry
+        try:
+            bundle_retry = _call_gemini_with_fallback(contents, TriviaBundle, temperature=0.4, timeout_ms=45_000)
+            _apply_real_image_guard(bundle_retry)
+            retry_lens = [_article_char_count(a) for a in bundle_retry.articles]
+            retry_caps = [len(a.caption) for a in bundle_retry.articles]
+            retry_mini_len = len(bundle_retry.mini_trivia.text) if bundle_retry.mini_trivia else 0
+            print(
+                f"[INFO] 原稿生成(リトライ)完了（本文: {retry_lens} / ちょこっと: {retry_mini_len}字 / キャプション: {retry_caps}）",
+                flush=True,
+            )
+            if min(retry_lens) >= min(lengths) - 20 and retry_mini_len >= mini_len:
+                bundle = bundle_retry
+        except Exception as e:
+            print(f"[WARN] 自動修正リトライに失敗したため、1回目の完成原稿をそのまま採用して続行します: {e}", flush=True)
 
     # 最終段階：実画像がない・不一致の項目のみ Cloudflare Workers AI で平面シンプル図解イラストを生成
     for idx, (art, cand) in enumerate(zip(bundle.articles, main_candidates), 1):
