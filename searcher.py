@@ -17,13 +17,16 @@ except Exception:
     pass
 
 HEADERS = {
-    "User-Agent": "TriviaMorningBot/7.3 (https://github.com/Yokk72/trivia-bot; bot)"
+    "User-Agent": "TriviaMorningBot/7.4 (https://github.com/Yokk72/trivia-bot; bot)"
 }
 MODELS_TO_TRY = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 RETRYABLE_GEMINI_ERRORS = (
     "429", "500", "502", "503", "504",
     "RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED"
 )
+
+# 1回の実行プロセス内で日次上限(RPD)に達したモデルを記録し、searcher.py / writer.py 間で共有スキップする
+EXHAUSTED_DAILY_MODELS: set[str] = set()
 
 CATEGORIES = [
     "動物・昆虫", "植物・菌類", "地理・地名", "歴史・考古学", "言語・文字",
@@ -61,6 +64,46 @@ BORING_TITLE_KEYWORDS = (
 )
 
 _NON_FREE_SENTINEL = "__NON_FREE__"
+
+
+# ==========================================
+# クォータ判定ヘルパー（writer.py からも共有利用）
+# ==========================================
+def is_daily_quota_error(err_str: str) -> bool:
+    """日次リクエスト上限（RPD）到達エラーかを判定"""
+    low = (err_str or "").lower()
+    if "429" not in low and "resource_exhausted" not in low:
+        return False
+    return (
+        "requestsperday" in low
+        or "per day limit" in low
+        or "perdayperproject" in low
+    )
+
+
+def is_minute_quota_error(err_str: str) -> bool:
+    """分次リクエスト上限（RPM）到達エラーかを判定"""
+    low = (err_str or "").lower()
+    if "429" not in low and "resource_exhausted" not in low:
+        return False
+    return (
+        "requestsperminute" in low
+        or "per minute limit" in low
+        or "perminuteperproject" in low
+    )
+
+
+def extract_retry_delay_seconds(err_str: str, default_sec: float = 15.0, max_sec: float = 32.0) -> float:
+    """エラーメッセージ中の retryDelay（例: '27s'）を抽出して安全な待機秒数を返す"""
+    m = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s", err_str or "")
+    if not m:
+        m = re.search(r"retry in\s+(\d+(?:\.\d+)?)s", err_str or "", re.IGNORECASE)
+    if m:
+        try:
+            return min(max_sec, max(3.0, float(m.group(1)) + 1.0))
+        except Exception:
+            pass
+    return default_sec
 
 
 # ==========================================
@@ -107,7 +150,6 @@ def _is_mechanically_used(
     used_qids: set[str],
     used_wiki_keys: set[str],
 ) -> str | None:
-    """機械一致による既出判定。該当すれば理由文字列、未出なら None を返す。"""
     norm_u = normalize_wiki_url(url)
     if norm_u and norm_u in used_urls:
         return "既出URL一致"
@@ -127,7 +169,6 @@ def _register_used_item(
     used_wiki_keys: set[str],
     past_topic_records: list[str],
 ):
-    """確定・採用済み記事のURL・リンク先URL・Q-ID・記事名をすべて即時登録"""
     for u in (item.get("effective_url"), item.get("secondary_url"), item.get("url")):
         nu = normalize_wiki_url(u or "")
         if nu:
@@ -218,12 +259,13 @@ class RelatedImageChoice(BaseModel):
     reason: str = Field(description="判定理由を15〜30文字で簡潔に記述")
 
 
-class WikiImageStrength(BaseModel):
+class WikiImageStrengthItem(BaseModel):
+    article_index: int = Field(description="対象記事の [ID:n] の番号")
     is_weak_generic_place: bool = Field(
         description=(
             "記事の核心は珍事件・珍現象・物体・行動なのに、写真が『普段の建物・街並み・看板・風景だけ』で"
             "出来事や主題そのものが写っていない弱い写真なら true。"
-            "発案者や当事者の肖像写真、当時の記録画・資料、祭りや事件の瞬間、対象物そのものの写真なら必ず false"
+            "発案者や当事者の肖像写真、当時の記録画・資料、祭りや事件の瞬間、対象物そのものの写真、公式ロゴなら必ず false"
         )
     )
     better_search_queries: list[str] = Field(
@@ -234,7 +276,12 @@ class WikiImageStrength(BaseModel):
     reason: str = Field(description="判定理由を15〜30文字で簡潔に記述")
 
 
-class ParentContextPlan(BaseModel):
+class WikiImageStrengthBatch(BaseModel):
+    items: list[WikiImageStrengthItem]
+
+
+class ParentContextItem(BaseModel):
+    article_index: int = Field(description="対象記事の [ID:n] の番号")
     needs_parent_context: bool = Field(
         description=(
             "この記事が『〇〇暴動』『〇〇事件』『〇〇騒動』などの派生記事で、中心となる対象物・制度・現象（例：キャベツ畑人形）の正体が"
@@ -247,8 +294,12 @@ class ParentContextPlan(BaseModel):
     subject_focus_ja: str = Field(default="", description="記事本文やイラストの中心に据えるべき対象の日本語名（例：キャベツ畑人形）")
 
 
+class ParentContextBatchPlan(BaseModel):
+    items: list[ParentContextItem]
+
+
 # ==========================================
-# 共通リトライヘルパー
+# 共通リトライヘルパー（日次上限自動スキップ＋503耐性強化）
 # ==========================================
 def _make_client(timeout_ms: int = 35_000):
     api_key = os.environ["GEMINI_API_KEY"]
@@ -261,10 +312,16 @@ def _make_client(timeout_ms: int = 35_000):
 def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_ms: int = 35_000):
     client = _make_client(timeout_ms=timeout_ms)
     last_err = None
-    backoff_seconds = [2, 5]
+    backoff_seconds = [4, 10]
 
     for round_idx in range(2):
-        for model_name in MODELS_TO_TRY:
+        active_models = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
+        if not active_models:
+            raise RuntimeError(f"利用可能な全Geminiモデルが日次上限(RPD)に到達しています: {sorted(EXHAUSTED_DAILY_MODELS)}")
+
+        for model_name in active_models:
+            if model_name in EXHAUSTED_DAILY_MODELS:
+                continue
             for attempt, wait_sec in enumerate(backoff_seconds, start=1):
                 try:
                     resp = client.models.generate_content(
@@ -283,17 +340,42 @@ def _call_gemini_structured(contents, schema, temperature: float = 0.4, timeout_
                     err_str = str(e)
                     print(f"[WARN] 構造化生成失敗 (round {round_idx + 1} / {model_name} / 試行{attempt}): {e}", flush=True)
                     last_err = e
+
+                    # 日次上限(RPD)到達時は即座にスキップ登録して次モデルへ移行（無駄リトライをゼロ化）
+                    if is_daily_quota_error(err_str):
+                        EXHAUSTED_DAILY_MODELS.add(model_name)
+                        print(f"[INFO] {model_name} は日次上限(RPD)のため今回実行中は自動スキップします。", flush=True)
+                        break
+
                     if "504" in err_str or "DEADLINE_EXCEEDED" in err_str:
                         break
+
+                    # 分次上限(RPM)の場合は他モデルが空いていればそちらへ、最後の1モデルなら指定秒待機
+                    if is_minute_quota_error(err_str):
+                        remaining_other = [m for m in active_models if m != model_name and m not in EXHAUSTED_DAILY_MODELS]
+                        if remaining_other and attempt == 1:
+                            print(f"[INFO] {model_name} が分次上限(RPM)のため別モデルへ一時切替します...", flush=True)
+                            break
+                        if attempt < len(backoff_seconds):
+                            sleep_for = extract_retry_delay_seconds(err_str, default_sec=15.0)
+                            print(f"[INFO] 分次上限(RPM)のため {sleep_for:.1f}秒待機して再試行します...", flush=True)
+                            time.sleep(sleep_for)
+                            continue
+                        break
+
                     if any(code in err_str for code in RETRYABLE_GEMINI_ERRORS) and attempt < len(backoff_seconds):
-                        sleep_for = wait_sec + random.uniform(0.3, 1.0)
-                        print(f"[INFO] 一時エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
+                        sleep_for = wait_sec + random.uniform(0.5, 1.5)
+                        print(f"[INFO] 一時混雑/エラーのため {sleep_for:.1f}秒待機して再試行します...", flush=True)
                         time.sleep(sleep_for)
                         continue
                     break
-        if round_idx == 0:
-            print("[INFO] 全モデルで失敗したため、10秒待機してもう1周リトライします...", flush=True)
-            time.sleep(10)
+
+        remaining_after_round = [m for m in MODELS_TO_TRY if m not in EXHAUSTED_DAILY_MODELS]
+        if round_idx == 0 and remaining_after_round:
+            print("[INFO] 全稼働モデルで一時失敗したため、15秒待機して2周目の再試行を実行します...", flush=True)
+            time.sleep(15)
+        elif not remaining_after_round:
+            break
 
     raise RuntimeError(f"Gemini API構造化生成に失敗しました: {last_err}")
 
@@ -469,7 +551,6 @@ def discover_and_score_candidates(
     target_count: int = 9,
 ) -> list[dict]:
     recent_cat_str = "、".join(recent_categories[-9:]) if recent_categories else "なし"
-    # 時系列順で最新100件を漏れなく渡す（setスライスによる直近欠落を防止）
     past_for_plan = " / ".join(past_topic_records[-100:]) if past_topic_records else "なし"
     past_for_score = "\n".join(f"- {t}" for t in past_topic_records[-120:]) if past_topic_records else "なし（初回）"
 
@@ -630,7 +711,6 @@ def _filter_semantic_duplicate_scheduled(
     tentative_scheduled: list[dict],
     past_topic_records: list[str],
 ) -> tuple[list[dict], list[dict]]:
-    """案A：予約済み記事が既出トピックと意味的にかぶっていないか一括審査"""
     if not tentative_scheduled or not past_topic_records:
         return tentative_scheduled, []
 
@@ -670,7 +750,7 @@ def _filter_semantic_duplicate_scheduled(
 
 
 # ==========================================
-# 画像探索（Fair use自動除外・日⇔英補完・親記事補完・案B・関連実画像視覚検閲）
+# 画像探索（Fair use自動除外・日⇔英補完・バッチ親記事補足・バッチ案B・視覚検閲）
 # ==========================================
 def _is_valid_image_meta(url: str, width: int, height: int) -> bool:
     if not url or any(bad in url.lower() for bad in BAD_IMAGE_KEYWORDS):
@@ -913,174 +993,207 @@ def _pick_matching_related_image(
     return None
 
 
-def _enrich_parent_context_if_needed(cand: dict) -> dict:
+def _enrich_parent_context_batch(candidates: list[dict]) -> list[dict]:
+    """API節約バッチ版：本編3記事の親記事補足要否を1回のGemini呼び出しでまとめて判定"""
+    if not candidates:
+        return candidates
+
+    blocks = []
+    for idx, cand in enumerate(candidates, 1):
+        blocks.append(
+            f"[ID:{idx}] 言語: {cand['effective_lang']} / 記事名: {cand['effective_title']}\n"
+            f"本文冒頭:\n{cand['full_text'][:900]}"
+        )
+
     prompt = (
-        "以下のWikipedia記事を読み、初見の読者が記事を理解するために『中心となる対象物・制度・現象そのものの親記事』の補足が必要か判定してください。\n"
+        "以下の本編Wikipedia記事それぞれについて、初見の読者が記事を理解するために『中心となる対象物・制度・現象そのものの親記事』の補足が必要か判定し、全件分を返してください。\n"
         "【判定例】\n"
         "- 『キャベツ畑暴動』の記事で、暴動の経緯ばかり書かれていて『そもそもキャベツ畑人形とは何か』の説明が不足 -> needs_parent_context = true / parent_title = 'キャベツ畑人形' / parent_en_query = 'Cabbage Patch Kids doll' / subject_focus_ja = 'キャベツ畑人形'\n"
         "- 記事本文の冒頭自体で対象物や現象の正体が十分に説明されている（例：大悪臭、ノルウェーのバター不足、鳩カメラ） -> needs_parent_context = false\n\n"
-        f"言語: {cand['effective_lang']}\n"
-        f"記事名: {cand['effective_title']}\n"
-        f"本文冒頭:\n{cand['full_text'][:1000]}\n"
+        + "\n\n".join(blocks)
     )
+
     try:
-        plan = _call_gemini_structured(prompt, ParentContextPlan, temperature=0.1, timeout_ms=20_000)
+        batch_plan = _call_gemini_structured(prompt, ParentContextBatchPlan, temperature=0.1, timeout_ms=25_000)
+        plan_map = {item.article_index: item for item in batch_plan.items}
     except Exception as e:
-        print(f"[WARN] 親記事補足判定スキップ ({cand['effective_title']}): {e}", flush=True)
-        return cand
+        print(f"[WARN] 親記事補足バッチ判定スキップ: {e}", flush=True)
+        return candidates
 
-    if not plan.needs_parent_context or not plan.parent_title.strip():
-        return cand
+    results: list[dict] = []
+    for idx, cand in enumerate(candidates, 1):
+        plan = plan_map.get(idx)
+        if not plan or not plan.needs_parent_context or not plan.parent_title.strip():
+            results.append(cand)
+            continue
 
-    p_lang = (plan.parent_lang or cand["effective_lang"]).strip().lower()
-    if p_lang not in ("ja", "en", "fr", "de", "es", "it"):
-        p_lang = cand["effective_lang"]
+        p_lang = (plan.parent_lang or cand["effective_lang"]).strip().lower()
+        if p_lang not in ("ja", "en", "fr", "de", "es", "it"):
+            p_lang = cand["effective_lang"]
 
-    parent_art = _fetch_wiki_article(p_lang, plan.parent_title.strip(), fetch_extract=True)
-    if not parent_art and plan.parent_en_query.strip():
-        parent_art = _fetch_wiki_article("en", plan.parent_en_query.strip(), fetch_extract=True)
-    if not parent_art:
-        resolved = _resolve_wiki_title_fallback(p_lang, plan.parent_title.strip())
-        if resolved:
-            parent_art = _fetch_wiki_article(p_lang, resolved, fetch_extract=True)
+        parent_art = _fetch_wiki_article(p_lang, plan.parent_title.strip(), fetch_extract=True)
+        if not parent_art and plan.parent_en_query.strip():
+            parent_art = _fetch_wiki_article("en", plan.parent_en_query.strip(), fetch_extract=True)
+        if not parent_art:
+            resolved = _resolve_wiki_title_fallback(p_lang, plan.parent_title.strip())
+            if resolved:
+                parent_art = _fetch_wiki_article(p_lang, resolved, fetch_extract=True)
 
-    updated = dict(cand)
-    updated["subject_focus_ja"] = (plan.subject_focus_ja or plan.parent_title).strip()
-    if plan.parent_en_query.strip():
-        updated["parent_en_query"] = plan.parent_en_query.strip()
+        updated = dict(cand)
+        updated["subject_focus_ja"] = (plan.subject_focus_ja or plan.parent_title).strip()
+        if plan.parent_en_query.strip():
+            updated["parent_en_query"] = plan.parent_en_query.strip()
 
-    if parent_art and parent_art.get("extract"):
-        updated["parent_context_title"] = parent_art["title"]
-        updated["parent_context_extract"] = parent_art["extract"][:650]
-        print(
-            f"[INFO] 親記事補足を付与: [{cand['effective_title']}] <- [{parent_art['lang']}] {parent_art['title']}",
-            flush=True,
-        )
-
-    if not updated.get("image_url"):
-        parent_img = None
-        if parent_art:
-            parent_img = _find_wiki_article_image(parent_art["lang"], parent_art["title"], parent_art["raw_page"])
-            if not parent_img and parent_art["lang"] == "ja" and parent_art.get("en_title"):
-                en_parent = _fetch_wiki_article("en", parent_art["en_title"], fetch_extract=False)
-                time.sleep(0.25)
-                if en_parent:
-                    parent_img = _find_wiki_article_image("en", en_parent["title"], en_parent["raw_page"])
-
-        if not parent_img:
-            p_queries = []
-            if plan.parent_en_query.strip():
-                p_queries.append(plan.parent_en_query.strip())
-            if parent_art and parent_art.get("en_title"):
-                p_queries.append(parent_art["en_title"])
-            elif parent_art and parent_art["lang"] == "en":
-                p_queries.append(parent_art["title"])
-            if p_queries:
-                p_cands = _collect_related_image_candidates(p_queries, max_total=3)
-                context_text = (updated.get("parent_context_extract") or "") + "\n" + updated["full_text"][:300]
-                parent_img = _pick_matching_related_image(
-                    updated["subject_focus_ja"] or updated["effective_title"],
-                    context_text,
-                    p_cands,
-                )
-
-        if parent_img:
-            w, h = parent_img.get("width") or 800, parent_img.get("height") or 600
-            updated.update({
-                "image_url": parent_img["url"],
-                "image_width": w,
-                "image_height": h,
-                "image_aspect": round(w / h, 3),
-                "image_artist": parent_img.get("artist", ""),
-                "image_license": parent_img.get("license", ""),
-                "image_description": parent_img.get("description", ""),
-                "image_file_title": parent_img.get("file_title", ""),
-                "image_source_site": parent_img.get("source_site", "Wikimedia Commons"),
-                "image_source_kind": "related",
-                "is_external_image": True,
-                "needs_illustration": False,
-            })
+        if parent_art and parent_art.get("extract"):
+            updated["parent_context_title"] = parent_art["title"]
+            updated["parent_context_extract"] = parent_art["extract"][:650]
             print(
-                f"[INFO] 親記事経由で実画像を取得: [{updated['effective_title']}] ({updated['image_source_site']})",
+                f"[INFO] 親記事補足を付与: [{cand['effective_title']}] <- [{parent_art['lang']}] {parent_art['title']}",
                 flush=True,
             )
 
-    return updated
+        if not updated.get("image_url"):
+            parent_img = None
+            if parent_art:
+                parent_img = _find_wiki_article_image(parent_art["lang"], parent_art["title"], parent_art["raw_page"])
+                if not parent_img and parent_art["lang"] == "ja" and parent_art.get("en_title"):
+                    en_parent = _fetch_wiki_article("en", parent_art["en_title"], fetch_extract=False)
+                    time.sleep(0.25)
+                    if en_parent:
+                        parent_img = _find_wiki_article_image("en", en_parent["title"], en_parent["raw_page"])
+
+            if not parent_img:
+                p_queries = []
+                if plan.parent_en_query.strip():
+                    p_queries.append(plan.parent_en_query.strip())
+                if parent_art and parent_art.get("en_title"):
+                    p_queries.append(parent_art["en_title"])
+                elif parent_art and parent_art["lang"] == "en":
+                    p_queries.append(parent_art["title"])
+                if p_queries:
+                    p_cands = _collect_related_image_candidates(p_queries, max_total=3)
+                    context_text = (updated.get("parent_context_extract") or "") + "\n" + updated["full_text"][:300]
+                    parent_img = _pick_matching_related_image(
+                        updated["subject_focus_ja"] or updated["effective_title"],
+                        context_text,
+                        p_cands,
+                    )
+
+            if parent_img:
+                w, h = parent_img.get("width") or 800, parent_img.get("height") or 600
+                updated.update({
+                    "image_url": parent_img["url"],
+                    "image_width": w,
+                    "image_height": h,
+                    "image_aspect": round(w / h, 3),
+                    "image_artist": parent_img.get("artist", ""),
+                    "image_license": parent_img.get("license", ""),
+                    "image_description": parent_img.get("description", ""),
+                    "image_file_title": parent_img.get("file_title", ""),
+                    "image_source_site": parent_img.get("source_site", "Wikimedia Commons"),
+                    "image_source_kind": "related",
+                    "is_external_image": True,
+                    "needs_illustration": False,
+                })
+                print(
+                    f"[INFO] 親記事経由で実画像を取得: [{updated['effective_title']}] ({updated['image_source_site']})",
+                    flush=True,
+                )
+
+        results.append(updated)
+    return results
 
 
-def _maybe_upgrade_weak_wiki_image(cand: dict) -> dict:
-    orig_url = cand.get("image_url", "")
-    if not orig_url or cand.get("image_source_kind") != "wiki":
-        return cand
+def _maybe_upgrade_weak_wiki_images_batch(candidates: list[dict]) -> list[dict]:
+    """API節約バッチ版（案B）：Wikipedia実写真を持つ最大3記事を1回の視覚判定でまとめて審査"""
+    targets: list[tuple[int, dict, types.Part]] = []
+    for idx, cand in enumerate(candidates):
+        orig_url = cand.get("image_url", "")
+        if not orig_url or cand.get("image_source_kind") != "wiki":
+            continue
+        dl = _download_image_bytes(orig_url)
+        if dl:
+            orig_bytes, orig_mime = dl
+            targets.append((idx, cand, types.Part.from_bytes(data=orig_bytes, mime_type=orig_mime)))
+        time.sleep(0.2)
 
-    dl = _download_image_bytes(orig_url)
-    if not dl:
-        return cand
-    orig_bytes, orig_mime = dl
-    orig_part = types.Part.from_bytes(data=orig_bytes, mime_type=orig_mime)
+    if not targets:
+        return candidates
 
-    prompt = (
-        "以下のWikipedia記事に現在紐づいている実写真を確認し、差し替え探索が必要か判定してください。\n"
+    contents: list = [
+        "以下に示す各Wikipedia記事と添付の実写真（[ID:n] ごとに1枚）を確認し、それぞれ差し替え探索が必要か判定して全件分を返してください。\n"
         "【判定基準】\n"
         "- `is_weak_generic_place = true` にするのは、記事の核心が視覚的な珍事件・珍現象・物体・行動なのに、"
         "写真が『事件と無関係な普段のビル・広場・看板・風景だけ』で出来事や対象物の要素が何も写っていない場合のみ。\n"
-        "- 発案者・当事者の肖像写真、当時の歴史資料・記録画、事件や祭りの瞬間、対象となる動植物・乗り物・発明品そのものの写真なら、"
-        "必ず `is_weak_generic_place = false` にしてそのまま維持すること。\n\n"
-        f"記事名: {cand['effective_title']}\n"
-        f"画像ファイル名: {cand.get('image_file_title', '')}\n"
-        f"画像説明: {cand.get('image_description', '')}\n"
-        f"記事概要: {cand['full_text'][:500]}\n"
-    )
+        "- 発案者・当事者の肖像写真、当時の歴史資料・記録画、事件や祭りの瞬間、対象となる動植物・乗り物・発明品そのもの、大会ロゴ等の写真なら、"
+        "必ず `is_weak_generic_place = false` にしてそのまま維持すること。\n"
+    ]
+
+    for pos, (_, cand, part) in enumerate(targets, 1):
+        contents.append(
+            f"\n--- [ID:{pos}] 記事名: {cand['effective_title']} ---\n"
+            f"画像ファイル名: {cand.get('image_file_title', '')}\n"
+            f"画像説明: {cand.get('image_description', '')}\n"
+            f"記事概要: {cand['full_text'][:420]}\n"
+        )
+        contents.append(part)
 
     try:
-        judge = _call_gemini_structured([prompt, orig_part], WikiImageStrength, temperature=0.1, timeout_ms=20_000)
+        batch_judge = _call_gemini_structured(contents, WikiImageStrengthBatch, temperature=0.1, timeout_ms=28_000)
+        judge_map = {item.article_index: item for item in batch_judge.items}
     except Exception as e:
-        print(f"[WARN] 案B写真強度判定スキップ ({cand['effective_title']}): {e}", flush=True)
-        return cand
+        print(f"[WARN] 案B写真強度バッチ判定スキップ: {e}", flush=True)
+        return candidates
 
-    if not judge.is_weak_generic_place:
-        print(f"[INFO] 案B判定: Wikipedia実写真を維持 [{cand['effective_title']}] ({judge.reason})", flush=True)
-        return cand
+    updated_list = list(candidates)
+    for pos, (cand_idx, cand, orig_part) in enumerate(targets, 1):
+        judge = judge_map.get(pos)
+        if not judge or not judge.is_weak_generic_place:
+            reason = judge.reason if judge else "判定結果なしのため維持"
+            print(f"[INFO] 案B判定: Wikipedia実写真を維持 [{cand['effective_title']}] ({reason})", flush=True)
+            continue
 
-    print(f"[INFO] 案B判定: 弱い場所写真のため権利クリア別実写真を再探索 [{cand['effective_title']}] ({judge.reason})", flush=True)
+        print(f"[INFO] 案B判定: 弱い場所写真のため権利クリア別実写真を再探索 [{cand['effective_title']}] ({judge.reason})", flush=True)
+        queries: list[str] = []
+        for q in list(judge.better_search_queries or []) + list(cand.get("image_search_queries") or []):
+            q_clean = (q or "").strip()
+            if q_clean and q_clean not in queries:
+                queries.append(q_clean)
+        if not queries:
+            queries = [cand["effective_title"]]
 
-    queries: list[str] = []
-    for q in list(judge.better_search_queries or []) + list(cand.get("image_search_queries") or []):
-        q_clean = (q or "").strip()
-        if q_clean and q_clean not in queries:
-            queries.append(q_clean)
-    if not queries:
-        queries = [cand["effective_title"]]
+        orig_url = cand.get("image_url", "")
+        alt_cands = _collect_related_image_candidates(queries, max_total=3, exclude_urls={orig_url})
+        if not alt_cands:
+            print(f"[INFO] 案B結果: 候補なし -> 元のWikipedia写真を維持 [{cand['effective_title']}]", flush=True)
+            continue
 
-    alt_cands = _collect_related_image_candidates(queries, max_total=3, exclude_urls={orig_url})
-    if not alt_cands:
-        print(f"[INFO] 案B結果: 候補なし -> 元のWikipedia写真を維持 [{cand['effective_title']}]", flush=True)
-        return cand
+        better = _pick_matching_related_image(
+            cand["effective_title"], cand["full_text"], alt_cands, current_img_part=orig_part
+        )
+        if not better:
+            continue
 
-    better = _pick_matching_related_image(
-        cand["effective_title"], cand["full_text"], alt_cands, current_img_part=orig_part
-    )
-    if not better:
-        return cand
+        w, h = better.get("width") or 800, better.get("height") or 600
+        upgraded = dict(cand)
+        upgraded.update({
+            "image_url": better["url"],
+            "image_width": w,
+            "image_height": h,
+            "image_aspect": round(w / h, 3),
+            "image_artist": better.get("artist", ""),
+            "image_license": better.get("license", ""),
+            "image_description": better.get("description", ""),
+            "image_file_title": better.get("file_title", ""),
+            "image_source_site": better.get("source_site", "Wikimedia Commons"),
+            "image_source_kind": "related",
+            "is_external_image": True,
+            "needs_illustration": False,
+        })
+        updated_list[cand_idx] = upgraded
+        print(f"[INFO] 案B結果: 関連実写真へ差し替え採用 [{cand['effective_title']}] ({upgraded['image_source_site']})", flush=True)
 
-    w, h = better.get("width") or 800, better.get("height") or 600
-    upgraded = dict(cand)
-    upgraded.update({
-        "image_url": better["url"],
-        "image_width": w,
-        "image_height": h,
-        "image_aspect": round(w / h, 3),
-        "image_artist": better.get("artist", ""),
-        "image_license": better.get("license", ""),
-        "image_description": better.get("description", ""),
-        "image_file_title": better.get("file_title", ""),
-        "image_source_site": better.get("source_site", "Wikimedia Commons"),
-        "image_source_kind": "related",
-        "is_external_image": True,
-        "needs_illustration": False,
-    })
-    print(f"[INFO] 案B結果: 関連実写真へ差し替え採用 [{cand['effective_title']}] ({upgraded['image_source_site']})", flush=True)
-    return upgraded
+    return updated_list
 
 
 # ==========================================
@@ -1158,7 +1271,6 @@ def verify_and_enrich_candidate(
     effective, secondary = article, None
     has_ja_wiki = (lang == "ja") or bool(article.get("ja_title"))
     if lang != "ja" and article.get("ja_title"):
-        # 言語間リンク先の日本語記事が既出でないかもチェック
         if normalize_title_key(article["ja_title"]) in used_wiki_keys:
             print(f"[INFO] 除外(日本語版記事名が既出): [{lang}] {article['title']} -> ja:{article['ja_title']}", flush=True)
             return None
@@ -1324,7 +1436,7 @@ def select_main_and_mini_and_tomorrow(
     local_past_topics = list(past_topic_records)
     used_cats: set[str] = set()
 
-    # Step A: 予約記事の検証（案A：既出の重複記事は機械判定＋類似テーマ判定で自動スキップ）
+    # Step A: 予約記事の検証（案A：既出重複記事は機械判定＋類似テーマ判定で自動スキップ）
     tentative_scheduled: list[dict] = []
     batch_urls = set(local_urls)
     batch_qids = set(local_qids)
@@ -1379,7 +1491,6 @@ def select_main_and_mini_and_tomorrow(
             _register_used_item(ok, local_urls, local_qids, local_wiki_keys, local_past_topics)
             print(f"[INFO] 予約記事を本編に採用: [{ok['effective_lang']}] {ok['effective_title']}", flush=True)
 
-    # まだ消費していない余剰の予約記事があれば、明日予約へ二重登録しないようURLだけ控える
     unconsumed_sched_urls = set()
     unconsumed_sched_keys = set()
     touched_rows = set(adopted_scheduled_rows) | set(skipped_scheduled_rows)
@@ -1392,7 +1503,7 @@ def select_main_and_mini_and_tomorrow(
             if tk:
                 unconsumed_sched_keys.add(tk)
 
-    # Step B: 新規候補探索・採点（AI類似テーマ重複も除外済み）
+    # Step B: 新規候補探索・採点
     pool_target = 8 if len(verified_main) == 3 else 11
     pool = discover_and_score_candidates(
         past_topic_records=local_past_topics,
@@ -1475,14 +1586,11 @@ def select_main_and_mini_and_tomorrow(
     if len(verified_main) < 3:
         raise RuntimeError(f"本編3題を確定できませんでした（確定: {len(verified_main)}件）")
 
-    # 派生記事の親記事補足（文章＋実画像）
-    for i in range(len(verified_main)):
-        verified_main[i] = _enrich_parent_context_if_needed(verified_main[i])
+    # 派生記事の親記事補足（3記事まとめて1回で判定）
+    verified_main = _enrich_parent_context_batch(verified_main)
 
-    # 案B：弱い場所写真のみ権利クリア別実写真を再探索
-    for i in range(len(verified_main)):
-        if verified_main[i].get("image_source_kind") == "wiki":
-            verified_main[i] = _maybe_upgrade_weak_wiki_image(verified_main[i])
+    # 案B：弱い場所写真の判定（最大3記事まとめて1回で視覚判定）
+    verified_main = _maybe_upgrade_weak_wiki_images_batch(verified_main)
 
     # 実写真優先＋最横長記事を上段01へ配置
     kind_rank = {"wiki": 1, "related": 1, "illustration": 0}
@@ -1517,7 +1625,7 @@ def select_main_and_mini_and_tomorrow(
             print(f"[INFO] ちょこっと雑学確定: [{res['effective_lang']}] {res['effective_title']} (depth={c.get('depth_10')})", flush=True)
             break
 
-    # Step D: 明日予約3件（未消費の予約行とも重複しないよう除外）
+    # Step D: 明日予約3件
     local_urls |= unconsumed_sched_urls
     local_wiki_keys |= unconsumed_sched_keys
     tomorrow_reserved: list[dict] = []
