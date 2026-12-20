@@ -3,72 +3,64 @@
   "tomorrow_str": "2026.12.21（月）",
   "articles": [
     {
-      "category": "歴史・考古学",
-      "title": "空白の三百年を主張する陰謀論",
-      "keyfact_col1": "西暦千年の正当化",
-      "keyfact_col2": "カロリング朝の虚偽",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Charlemagne_denier_Mayence_812_814.jpg/1280px-Charlemagne_denier_Mayence_812_814.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "image_aspect": 1.0,
+      "category": "文化・風習",
+      "title": "歴史を揺るがした激しいビール戦争",
+      "keyfact_col1": "価格高騰と税金",
+      "keyfact_col2": "中世の抗争記録",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/16.Eibauer_Bierzug_080629_1.JPG/1280px-16.Eibauer_Bierzug_080629_1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.333,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%A1%E3%83%B3%E3%83%88%E3%83%A0%E3%82%BF%E3%82%A4%E3%83%A0%E4%BB%AE%E8%AA%AC",
-      "qid": "Q1048624",
-      "caption": "カール大帝を描いた当時の硬貨（812年頃）",
+      "url": "https://de.wikipedia.org/wiki/Bierstreit",
+      "qid": "Q858029",
+      "caption": "伝統的なビール祭りのパレード風景",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">ファントムタイム仮説</span>とは、1991年にドイツ人の作家ヘリベルト・イリグが主張した歴史に関する著名な<span class=\"hl\">陰謀論</span>である。神聖ローマ皇帝オットー3世らが自分たちを西暦1000年という特別な年に君臨させるため暦を偽造したという。"
+          "html": "<span class=\"hl\">ビール戦争</span>やビールボイコット、ビールフェデ、ビールクラウォール、ビール戦争、ビールストライクと呼ばれるものは、ビールの価格やビール税、あるいは流通や消費に関するその他の側面に関わる対立を指しており、ボイコットやストライキに至ることもある。当時においてビールは単なる嗜好品ではなく、重要な栄養素を含む<span class=\"hl\">栄養食品</span>として理解されていたため、中世の社会においてこうした対立は時には武力闘争にまで発展したのである。"
         },
         {
           "type": "paragraph",
-          "html": "この筋書きに従えば中世前期に<span class=\"hl\">297年間の空白</span>が存在し、カール大帝の存在すら丸ごと<span class=\"hl\">偽史</span>になる。歴史の記録や物証を改変して歴史を書き換えたとするが、歴史学者からは全く受け入れられていない奇説である。"
+          "html": "具体的な事例としては、1380年のクリスマスから1382年の春にかけて発生した<span class=\"hl\">ブレスラウのビール戦争</span>が挙げられる。これはブレスラウ市とボヘミアの君主である<span class=\"hl\">ヴェンツェル4世</span>の一方と、リーグニッツの公爵たちやブレスラウ大聖堂参事会などの他方が対立したものであり、1381年には参事会の領地が王室の傭兵部隊によって徹底的に略奪されるという深刻な事態にまで発展していった。"
         },
         {
           "type": "subhead",
-          "text": "学者たちの厳しい批判"
+          "text": "大聖堂や街を揺るがす衝突"
         },
         {
           "type": "paragraph",
-          "html": "イリグは先史時代や古代エジプトの年代についてもさまざまな<span class=\"hl\">修正案</span>を発表してきた人物である。1996年の著書は学術的な校訂を経て出版されたものの、根本的な誤りを指摘されて歴史学会から<span class=\"hl\">完全に無視</span>される結果となった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "学術的な検討が加えられることはなくなったがドイツの<span class=\"hl\">一般メディア</span>では今なお取り上げられる有名な偽史として語り草になっており、イリグの独特な歴史観は形を変えて愛好され続けている。"
+          "html": "また、1481年から1486年にかけて発生した<span class=\"hl\">ヒルデスハイムのビールフェデ</span>は、ヒルデスハイム司教ベルホルト2世が自身の財政難を解決するため、ビール1樽ごとに<span class=\"hl\">飲料税</span>を課そうとしたことが直接の引き金となった。1484年の9月以降にはこれが武装闘争へとエスカレートし、さらに1490年から1491年にかけてはゲルリッツとツィッタウの間でも激しいビール戦争が勃発するなど、中世都市の間で大きな火種となった。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「ファントムタイム仮説」",
-      "source_image": "画像:Charlemagne. Autorité émettrice de monnaie indéterminé. Atelier monétaire. Émett / Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（ドイツ語版）「Bierstreit」",
+      "source_image": "画像:Mike Krüger / Wikimedia Commons / CC BY 2.5"
     },
     {
       "category": "発明・技術",
-      "title": "宇宙飛行の夢を描いた軍人",
-      "keyfact_col1": "宇宙旅行の先駆者",
-      "keyfact_col2": "長期滞在の構想家",
+      "title": "宇宙飛行を開拓したヘルマンの生涯",
+      "keyfact_col1": "オーストリア軍人",
+      "keyfact_col2": "宇宙居住の設計",
       "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Herman_Potocnik_Noordung.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
       "image_aspect": 0.738,
       "is_ai_illustration": false,
       "url": "https://en.wikipedia.org/wiki/Herman_Poto%C4%8Dnik",
       "qid": "Q84870",
-      "caption": "ヘルマン・ポトチュニク",
+      "caption": "ヘルマン・ポトチニク",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">ヘルマン・ポトチュニク</span>とは、オーストリア・ハンガリー帝国の軍人であり<span class=\"hl\">宇宙飛行の先駆者</span>として知られる人物である。1892年に生まれ、近代の宇宙飛行や人間の長期宇宙滞在に関する画期的な研究を残した。"
+          "html": "<span class=\"hl\">ヘルマン・ポトチニク</span>は、ペンネームであるヘルマン・ヌードングとしても知られるスロベニア人のロケット技術者であり、宇宙飛行のパイオニアおよびオーストリア・ハンガリー帝国の軍人として知られている。彼は近代宇宙飛行の先駆者かつ偉大なヴィジョナリーとみなされており、特に<span class=\"hl\">宇宙空間における長期的な人間の居住</span>に関する先駆的な研究や業績によって広く記憶され、後世の宇宙開発計画に多大な影響を与えた人物である。"
         },
         {
           "type": "paragraph",
-          "html": "彼の父親はオーストリア・ハンガリー<span class=\"hl\">海軍の軍医</span>であり、海戦にも参加した経歴を持つ高官であった。母親はチェコ系移民の家系に生まれ、ワインの商人を父に持つ文化的で豊かな環境のなかで彼は育った。"
+          "html": "彼は当時オーストリア・ハンガリー帝国の統治下にあったイストリア半島の<span class=\"hl\">ポラ</span>で生まれた。彼の家族はスロベニア系であり、下シュタイアーマルク地方にルーツを持っている。父親のヨジェフは1841年に生まれ、ヘルマンの誕生当時はポラのオーストリア・ハンガリー海軍の軍港で<span class=\"hl\">軍医および海軍士官</span>として勤務しており、その家族の背景には豊かな軍人や製造業の系譜が存在していた。"
         },
         {
           "type": "subhead",
-          "text": "技術者としての歩み"
+          "text": "海軍の血筋と受け継がれる誇り"
         },
         {
           "type": "paragraph",
-          "html": "若い頃から優れた才能を発揮していた彼は、軍務に就きながらも宇宙空間における人間の居住について深く思索を重ねた。その<span class=\"hl\">先進的なビジョン</span>はのちの宇宙開発の基礎を築く重要なマイルストーンとなった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "早すぎる死を迎えたものの彼が残した構想は現在に至るまで多くの研究者に多大な影響を与えており、宇宙開発史にその名を深く刻む<span class=\"hl\">伝説的な存在</span>として今なお語り継がれている。"
+          "html": "父親であるヨジェフは1866年に<span class=\"hl\">第2次リッサ海戦</span>に参加し、ヴィルヘルム・フォン・テゲトホフが率いるオーストリア海軍がイタリア王立海軍を打ち破った歴史的な戦闘に加わった経歴を持つ。ヨジェフはその後、オーストリア・ハンガリー<span class=\"hl\">陸軍の将軍</span>にまで昇進した。このような厳格で誇り高い軍人家庭の環境に育ったことが、ヘルマンの技術的な探求心や規律正しい研究姿勢の基礎を形作る大きな要因となった。"
         }
       ],
       "source_wiki": "Wikipedia（英語版）「Herman Potočnik」",
@@ -76,55 +68,51 @@
     },
     {
       "category": "歴史・考古学",
-      "title": "王妃の名を騙った大詐欺劇",
-      "keyfact_col1": "百六十万リーブル",
-      "keyfact_col2": "王妃の替え玉工作",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/de/Diamond_Necklace_Marie_Antoinette.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 0.863,
+      "title": "中世の空白を主張する陰謀論の正体",
+      "keyfact_col1": "架空の三百年",
+      "keyfact_col2": "暦の改変と偽史",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Charlemagne_denier_Mayence_812_814.jpg/1280px-Charlemagne_denier_Mayence_812_814.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.0,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E9%A6%96%E9%A3%BE%E3%82%8A%E4%BA%8B%E4%BB%B6",
-      "qid": "Q465744",
-      "caption": "問題のダイヤモンド首飾り",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%95%E3%82%A1%E3%83%B3%E3%83%88%E3%83%A0%E3%82%BF%E3%82%A4%E3%83%A0%E4%BB%AE%E8%AA%AC",
+      "qid": "Q1048624",
+      "caption": "カール大帝の肖像貨幣",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">首飾り事件</span>とは、1785年の革命前夜のフランスで起きたダイヤモンドの首飾りをめぐる<span class=\"hl\">巨大な詐欺事件</span>である。枢機卿が高価な装飾品を入手するためにマリー・アントワネットの名を利用して投獄された。"
+          "html": "<span class=\"hl\">ファントムタイム仮説</span>は、ドイツ人の作家<span class=\"hl\">ヘリベルト・イリグ</span>が提唱した歴史に関する極めて特異な陰謀論であり、1991年に初めて活字として発表された。この説の核心は、神聖ローマ皇帝オットー3世やローマ教皇シルウェステル2世らが主導し、暦による年代記述を意図的に遡って偽造することで、西暦1000年という特別な節目に自分たちを君臨させ、皇帝の権力を正当化しようと歴史を大胆に書き換えたというものである。"
         },
         {
           "type": "paragraph",
-          "html": "宝石商が先王の愛人のために作ったものの契約が立ち消えとなり、王妃に売り込もうとしたのが発端だ。仲介を頼まれた伯爵夫人が娼婦を<span class=\"hl\">王妃の替え玉</span>に仕立て上げ、枢機卿を完全に信用させてしまったのである。"
+          "html": "イリグの主張によれば、当時の権力者たちは歴史的な<span class=\"hl\">記録や物証を改変</span>・偽造したり、意図的な誤伝を行うことでその目的を達成したとされる。この筋書きをそのまま適用するならば、歴史上の偉大な存在として知られるカール大帝の実在どころか、カロリング朝の時代そのものが丸ごと偽りの歴史ということになる。つまり、中世前期にあたる西暦614年から911年までの297年間は実際には存在しないことになる。"
         },
         {
           "type": "subhead",
-          "text": "事件の巧妙な手口"
+          "text": "学界からの完全な拒絶と一般社会"
         },
         {
           "type": "paragraph",
-          "html": "首飾りはロンドンへ持ち出されてバラバラに売り払われ、代金が未払いだったことから事件が明るみに出た。関係者が次々と逮捕され、パリ高等法院による裁判を経てフランス全土を揺るがす<span class=\"hl\">大スキャンダル</span>となった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "無関係を主張する者や架空の首謀者を告発する者が現れるなど混乱を極め、王室の権威を大きく失墜させる決定的な契機となった。やがて訪れる激動の革命の時代へと繋がる<span class=\"hl\">歴史の大きな転換点</span>である。"
+          "html": "この斬新な仮説は<span class=\"hl\">歴史学者たちからは基本的に一切受け入れられておらず</span>、専門的な学術的検討の場では根本的な誤りが厳しく指摘されている。しかし、1990年代にドイツ国内の<span class=\"hl\">一般メディアで大々的に取り上げられた</span>ことで非常に有名な偽史となり、一般向け書籍の出版などを通じて広く知られるようになった。イリグは批判を受けながらも長年にわたり自身の仮説に関する執筆活動を続け、一般社会に独自の歴史観を発信し続けた。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「首飾り事件」",
-      "source_image": "画像:Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（日本語版）「ファントムタイム仮説」",
+      "source_image": "画像:Charlemagne. Autorité émettrice de monnaie indéterminé. Atelier monétaire. Émett / Wikimedia Commons / Public domain"
     }
   ],
   "mini_trivia": {
-    "title": "オレンジ戦争の由来",
-    "text": "1801年に起きたオレンジ戦争は、フランスの圧力を受けたスペインとポルトガル間で戦われたわずか18日間の短い紛争である。戦争の名前の由来は、スペイン軍の司令官ゴドイがエルバス市を包囲した際、現地の王妃に新鮮なオレンジの枝を届けさせたという非常にユニークな逸話から名付けられたものである。",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Francisco_de_Goya_-_Godoy_como_general_-_Google_Art_Project.jpg/1280px-Francisco_de_Goya_-_Godoy_como_general_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "鶏専用の眼鏡",
+    "text": "ニワトリの共食いや羽毛つつきを防ぐため、1903年にアメリカで鶏専用の眼鏡が特許取得され大量生産された。この奇抜な眼鏡はクチバシの上に固定され、赤いレンズを通して仲間の血が見えないように工夫されていた。鳥たちは極めて知的な学者風のユーモラスな外見に変貌したが、組織を傷つける装着方法のために現在では一部の国で違法とされている。",
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Eye_Glasses_For_Chickens.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
     "is_ai_illustration": false,
-    "image_caption": "（ゴドイ将軍の肖像画）",
-    "url": "https://es.wikipedia.org/wiki/Guerra_de_las_Naranjas",
-    "qid": "Q1190696",
-    "source_wiki": "Wikipedia（スペイン語版）「Guerra de las Naranjas」",
-    "source_image": "画像:Francisco Goya / Wikimedia Commons / Public domain"
+    "image_caption": "（鶏用眼鏡の広告図解）",
+    "url": "https://en.wikipedia.org/wiki/Chicken_eyeglasses",
+    "qid": "Q5096292",
+    "source_wiki": "Wikipedia（英語版）「Chicken eyeglasses」",
+    "source_image": "画像:Wikimedia Commons / Public domain"
   },
   "tomorrow_preview": [
-    "ビール価格を巡る激しい争い",
-    "エミューの大群と戦った作戦",
-    "糖蜜が街を呑み込んだ大洪水"
+    "巨大風船が招いた大混乱",
+    "顔を歪めるガーンの世界",
+    "16世紀の回転式書見台"
   ]
 }
