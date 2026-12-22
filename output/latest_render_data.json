@@ -1,122 +1,118 @@
 {
-  "date_str": "2026.12.22（火）",
-  "tomorrow_str": "2026.12.23（水）",
+  "date_str": "2026.12.23（水）",
+  "tomorrow_str": "2026.12.24（木）",
   "articles": [
     {
-      "category": "文化・風習",
-      "title": "街中が赤く染まる狂乱の収穫祭",
-      "keyfact_col1": "人口四倍の群集乱入",
-      "keyfact_col2": "石鹸棒登りから開幕",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/La_Tomatina_%2825.08.2010%29_-_Spain%2C_Bu%C3%B1ol_09.jpg/1280px-La_Tomatina_%2825.08.2010%29_-_Spain%2C_Bu%C3%B1ol_09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "image_aspect": 1.499,
+      "category": "奇妙な事物・珍現象",
+      "title": "歴史的奇想の猫オルガン狂想曲",
+      "keyfact_col1": "五十年後の再録",
+      "keyfact_col2": "鳴き声の音階整列",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Cat_piano_1883.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "image_aspect": 1.842,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E3%83%88%E3%83%9E%E3%83%86%E3%82%A3%E3%83%BC%E3%83%8A",
-      "qid": "Q827695",
-      "caption": "トマトまみれで熱狂する参加者たち",
+      "url": "https://ja.wikipedia.org/wiki/%E7%8C%AB%E3%82%AA%E3%83%AB%E3%82%AC%E3%83%B3",
+      "qid": "Q25180",
+      "caption": "猫オルガンの想像図（1883年）",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "スペイン東部バレンシア州の街<span class=\"hl\">ブニョール</span>では、毎年8月の最終水曜日に「<span class=\"hl\">トマティーナ</span>」と呼ばれる収穫祭が開かれる。普段は約9700人が暮らす静かな町だが、祭りの日には世界中から約4万人もの参加者が押し寄せ、街を埋め尽くす。"
+          "html": "<span class=\"hl\">猫オルガン</span>とは、一列に並べた猫の尻尾を引き延ばして鍵盤の下に固定し、鍵盤を押すたびにその痛みで叫ぶ声によって音色をなすという、文献のなかに現れてきた奇想の楽器である。ドイツ語でカッツェンクラヴィーアと呼ばれ、<span class=\"hl\">実在した公式の記録はない</span>ものの、歴史上のさまざまな文献にその奇怪な姿が描かれてきた。"
         },
         {
           "type": "paragraph",
-          "html": "本番前の<span class=\"hl\">前夜祭</span>では通りが美しくライトアップされ、住民は壁が汚れないようビニールシートで家屋を厳重に覆う。午前9時頃になると「<span class=\"hl\">パロ・ハボン</span>」と呼ばれる前座行事が始まり、石鹸が塗られた滑る柱の先端にある生ハムを奪い合う熱戦が展開される。"
+          "html": "フランスの著述家ジャンバティストヴェッケルランが書いた著書に登場するのが最もよく知られている。スペイン王フェリペ二世がブリュッセルで父カール五世を訪ねた<span class=\"hl\">一五四九年</span>の盛大な行列において、熊がオルガンを奏でる車上が目撃された。そのオルガンにはパイプの代わりに<span class=\"hl\">猫が閉じ込められていた</span>という。"
         },
         {
           "type": "subhead",
-          "text": "号砲とともに現れる赤い湖"
+          "text": "文献に残る奇械の系譜"
         },
         {
           "type": "paragraph",
-          "html": "誰かが生ハムを勝ち取ると、役場の<span class=\"hl\">号砲を合図</span>に本番が幕を開ける。大量のトマトを満載した数台のトラックが広場へ突入し、職員が荷台から投げ下ろした赤い果実を、群集が見境なく互いにぶつけ合う。潰すのが安全ルールだが、熱気でシャツが破れる騒動も起きる。"
-        },
-        {
-          "type": "paragraph",
-          "html": "終盤には荷台が傾けられて一気に投下され、路面には潰れたトマトの巨大な湖が出現する。酸の香りに包まれるこの伝統行事は、怪我を防ぐためゴーグル持参が推奨されている。"
+          "html": "歴史家のフアンクリストバルカルヴィートが記すところでは、猫たちは音の高さに応じてオクターブの<span class=\"hl\">半音単位</span>で精確に並べられていた。また、アタナシウスキルヒャーの普遍音楽論でも紹介され、ローマで君主の<span class=\"hl\">メランコリーを追い払う</span>ために実際に製作されたという伝承が残されている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「トマティーナ」",
-      "source_image": "画像:flydime / Wikimedia Commons / CC BY-SA 2.0"
+      "source_wiki": "Wikipedia（日本語版）「猫オルガン」",
+      "source_image": "画像:La Nature / Wikimedia Commons / Public domain"
     },
     {
-      "category": "歴史・考古学",
-      "title": "軍隊が巨大鳥に挑んだ奇妙な作戦",
-      "keyfact_col1": "二万羽の害鳥が大襲来",
-      "keyfact_col2": "機関銃部隊の公式動員",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Flickr_-_aussiegall_-_Having_a_bad_hair_day.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 0.896,
+      "category": "日用品・生活用品",
+      "title": "空間を守る捕蠅器の歴史",
+      "keyfact_col1": "室内害虫の駆除",
+      "keyfact_col2": "多彩な捕獲手法",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/3_fly-bottles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "image_aspect": 1.25,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%A8%E3%83%9F%E3%83%A5%E3%83%BC%E6%88%A6%E4%BA%89",
-      "qid": "Q14665",
-      "caption": "標的となったエミュー",
+      "url": "https://fr.wikipedia.org/wiki/Attrape-mouche",
+      "qid": "Q17292",
+      "caption": "ガラス製捕蠅器",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "オーストラリア固有の鳥<span class=\"hl\">エミュー</span>は、飛翔能力を持たない代わりに時速50キロメートルで疾走する巨鳥である。1932年、<span class=\"hl\">西オーストラリア州</span>の農村地帯に繁殖期を終えたエミューが約2万羽も押し寄せ、入植農民たちが育てた小麦畑を食い荒らした。"
+          "html": "<span class=\"hl\">捕蠅器</span>とは、室内の空間においてハエなどの飛行する害虫の個体数をコントロールするために使用される専用の装置である。一般にはハエやスズメバチ、蛾や蚊などの不快な飛翔昆虫を引き寄せ、捕獲したうえで物理的に処分するか、あるいはそのまま外へ逃がすなどして<span class=\"hl\">生活環境を快適に保つ</span>役割を担っている。"
         },
         {
           "type": "paragraph",
-          "html": "柵を破壊されてウサギの侵入被害も重なり、困惑した退役軍人の農民たちは<span class=\"hl\">国防大臣</span>に助けを要請した。大臣は射撃訓練の名目や農家支援のアピールになると判断し、重砲兵中隊の兵士と機関銃を現地へ派遣する異例の軍事作戦「<span class=\"hl\">エミュー戦争</span>」を決裁した。"
+          "html": "害虫を駆除するためのアプローチにはさまざまな種類が存在しており、目的に応じて古くから工夫が重ねられてきた。最も直接的な手段として知られるのが<span class=\"hl\">ハエ叩き</span>であり、細い柄の先端に平らなヘラ状の頭部を備えている。このヘッド部分は空気抵抗を軽減させるための<span class=\"hl\">網目状構造</span>になっているのが特徴である。"
         },
         {
           "type": "subhead",
-          "text": "敏捷な群れに翻弄された兵士"
+          "text": "粘着と容器の仕組み"
         },
         {
           "type": "paragraph",
-          "html": "派遣された部隊は万全の火力でエミューの群れを待ち構えたが、俊敏に散開する鳥たちに<span class=\"hl\">機関銃</span>は思うような効果を挙げられなかった。頑丈な体躯で逃げ惑う標的を前に軍は膨大な<span class=\"hl\">弾薬を浪費</span>し、この前代未聞の作戦はメディアから皮肉を込めて戦争と呼ばれた。"
+          "html": "ハエ叩き以外の代表的な手法として、特殊な<span class=\"hl\">粘着剤</span>を利用して虫を動けなくさせるリボン状の粘着テープがある。また、<span class=\"hl\">ガラス製の容器</span>を用いて誘い込む仕組みの道具も開発され、無人であっても害虫を捉え続ける利点を持っている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「エミュー戦争」",
-      "source_image": "画像:Louise Docker from sydney, Australia / Wikimedia Commons / CC BY 2.0"
+      "source_wiki": "Wikipedia（フランス語版）「Attrape-mouche」",
+      "source_image": "画像:Sebasstian / Wikimedia Commons / CC BY-SA 4.0"
     },
     {
-      "category": "発明・技術",
-      "title": "鳥の背に乗せて空を撮った薬剤師",
-      "keyfact_col1": "伝書鳩用タイマー写真機",
-      "keyfact_col2": "千九百八年に特許成立",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Bundesarchiv_Bild_183-R01996%2C_Brieftaube_mit_Fotokamera_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 1.0,
+      "category": "食べ物・飲み物",
+      "title": "保存と運搬の固形茶",
+      "keyfact_col1": "唐代からの歴史",
+      "keyfact_col2": "多彩な形状展開",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/110601_204646.jpg/1280px-110601_204646.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.333,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E9%B3%A9%E3%82%AB%E3%83%A1%E3%83%A9",
-      "qid": "Q58726",
-      "caption": "小型カメラを背負う鳩",
+      "url": "https://ja.wikipedia.org/wiki/%E7%B7%8A%E5%9C%A7%E8%8C%B6",
+      "qid": "Q1204167",
+      "caption": "様々な形の緊圧茶",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "ドイツの薬剤師<span class=\"hl\">ユリウス・ノイブロンナー</span>は1907年、<span class=\"hl\">伝書鳩</span>の体に小型カメラを取り付けて空撮を行う画期的な技術を考案した。もともと薬の運搬に鳩を使っていた彼は、鳥の胸部にアルミ製ハーネスを固定し、時限装置付きカメラを装着させた。"
+          "html": "<span class=\"hl\">緊圧茶</span>とは、茶葉を圧力によって<span class=\"hl\">圧縮し固めた形状</span>を持つ中国茶の総称であり、団茶や固形茶とも呼ばれる。製茶の段階で茶葉を固める基本茶と位置づけられており、ばばらにほぐれた状態の散茶とは対照的な存在である。温暖多湿な地域で生産される茶を遠方へ安全に運ぶための知恵として古くから発展してきた。"
         },
         {
           "type": "paragraph",
-          "html": "当初はドイツ<span class=\"hl\">特許</span>庁から実現性を疑われて却下されたが、鳩が実際に上空から撮影した鮮明な写真の真正性が確認され、1908年12月に正式承認された。彼は撮影された鳥瞰写真を<span class=\"hl\">絵葉書</span>にして航空展で販売し、大きな注目を集めることに成功した。"
+          "html": "茶が製造され始めた当時の輸送技術では、散茶のまま運ぶと途中で<span class=\"hl\">湿気を吸って</span>品質が落ちたり、激しい揺れで少しずつ砕けてしまうという大きな課題があった。<span class=\"hl\">長期保存の難しさ</span>をも同時に解決するため、茶葉を固形へと成形する技術が確立された。唐代から宋代にかけては団茶と呼ばれる形態が主流を占めていた。"
         },
         {
           "type": "subhead",
-          "text": "急速な航空機発達で退いた偵察役"
+          "text": "餅茶と沱茶の構造"
         },
         {
           "type": "paragraph",
-          "html": "この鳩カメラは第一次世界大戦時に敵陣の<span class=\"hl\">空中偵察</span>用として試験されたが、移動式鳩小屋の運用難や急速な航空機の発達により軍事的関心は薄れた。しかし動物目線の撮影手法は形を変えて受け継がれ、現在の<span class=\"hl\">野生動物記録技術</span>の先駆けとなっている。"
+          "html": "現在でも多様な形状が流通しており、丸餅を模した<span class=\"hl\">餅茶</span>は直径約20センチメートル、重さ約350グラムが一般的なサイズである。また一九一七年に開発された<span class=\"hl\">沱茶</span>は、お椀のような独特の形をしており、特定の水源の近くで親しまれてきた歴史を持つ。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「鳩カメラ」",
-      "source_image": "画像:Bundesarchiv_Bild_183-R01996,_Brieftaube_mit_Fotokamera.jpg: o.Ang. derivative w / Wikimedia Commons / CC BY-SA 3.0 de"
+      "source_wiki": "Wikipedia（日本語版）「緊圧茶」",
+      "source_image": "画像:静葉 / Wikimedia Commons / CC BY-SA 3.0"
     }
   ],
   "mini_trivia": {
-    "title": "捕まると絶叫するアルマジロ",
-    "text": "南米に生息するケナガアルマジロの仲間「スクリーミング・ヘアリー・アルマジロ」は、外敵に捕まると大きな悲鳴のような声を張り上げて威嚇する習性がある。強固な装甲板や鋭い爪で地面を掘る能力を持ちながら、最大の防御手段が「大声で泣き叫ぶこと」という意外なギャップを持つ珍獣である。",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Chaetophractus_villosus3.jpg/1280px-Chaetophractus_villosus3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "バターランプの秘密",
+    "text": "チベット仏教の寺院で広く使われるバターランプは、かつてヤクのバターを燃料にして灯りをともす伝統的な燭台である。ランプの灯りは周囲の闇を払うだけでなく、物質を清らかな光へと変える修行の象徴とされる。しかしその一方で、過去には多くの歴史的寺院を焼き尽くす惨事を引き起こしてきたため、現在は石床の中庭に厳重に制限されている。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Tibetan_Butter_Lamp.JPG/1280px-Tibetan_Butter_Lamp.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "is_ai_illustration": false,
-    "image_caption": "（ケナガアルマジロ）",
-    "url": "https://en.wikipedia.org/wiki/Screaming_hairy_armadillo",
-    "qid": "Q940471",
-    "source_wiki": "Wikipedia（英語版）「Screaming hairy armadillo」",
-    "source_image": "画像:Chaetophractus villosus.jpg: Arnaud Boucher derivative work: WolfmanSF (talk) / Wikimedia Commons / Public domain"
+    "image_caption": "（バターランプ）",
+    "url": "https://en.wikipedia.org/wiki/Butter_lamp",
+    "qid": "Q1958845",
+    "source_wiki": "Wikipedia（英語版）「Butter lamp」",
+    "source_image": "画像:Chris Fynn / Wikimedia Commons / CC BY-SA 3.0"
   },
   "tomorrow_preview": [
-    "部屋のハエを捕獲する伝統罠",
-    "鳴き声で音階を奏でる幻の楽器",
-    "雑誌の付録になった薄型レコード"
+    "青き携帯用痰壺の歴史",
+    "耳掻きが適した人種",
+    "ドルフィンキックの由来"
   ]
 }
