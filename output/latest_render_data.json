@@ -1,118 +1,130 @@
 {
-  "date_str": "2026.12.23（水）",
-  "tomorrow_str": "2026.12.24（木）",
+  "date_str": "2026.12.24（木）",
+  "tomorrow_str": "2026.12.25（金）",
   "articles": [
     {
       "category": "奇妙な事物・珍現象",
-      "title": "歴史的奇想の猫オルガン狂想曲",
-      "keyfact_col1": "五十年後の再録",
-      "keyfact_col2": "鳴き声の音階整列",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Cat_piano_1883.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 1.842,
+      "title": "青いガラスの携帯痰壺",
+      "keyfact_col1": "肺病患者用の小型容器",
+      "keyfact_col2": "一八八九年に初披露",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Blauer_Heinrich_von_1889.jpg/1280px-Blauer_Heinrich_von_1889.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.59,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E7%8C%AB%E3%82%AA%E3%83%AB%E3%82%AC%E3%83%B3",
-      "qid": "Q25180",
-      "caption": "猫オルガンの想像図（1883年）",
+      "url": "https://de.wikipedia.org/wiki/Blauer_Heinrich_(Spucknapf)",
+      "qid": "Q882627",
+      "caption": "一八八九年の携帯用痰壺",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">猫オルガン</span>とは、一列に並べた猫の尻尾を引き延ばして鍵盤の下に固定し、鍵盤を押すたびにその痛みで叫ぶ声によって音色をなすという、文献のなかに現れてきた奇想の楽器である。ドイツ語でカッツェンクラヴィーアと呼ばれ、<span class=\"hl\">実在した公式の記録はない</span>ものの、歴史上のさまざまな文献にその奇怪な姿が描かれてきた。"
+          "html": "青いハインリヒと呼ばれる容器は、結核に苦しむ患者たちがポケットに入れて使っていた卵型の<span class=\"hl\">携帯用痰壺</span>である。美しい<span class=\"hl\">コバルトブルーのガラス</span>で作られた下部パーツと、ゴムパッキンを備えた蓋が組み合わされているのが特徴だ。"
         },
         {
           "type": "paragraph",
-          "html": "フランスの著述家ジャンバティストヴェッケルランが書いた著書に登場するのが最もよく知られている。スペイン王フェリペ二世がブリュッセルで父カール五世を訪ねた<span class=\"hl\">一五四九年</span>の盛大な行列において、熊がオルガンを奏でる車上が目撃された。そのオルガンにはパイプの代わりに<span class=\"hl\">猫が閉じ込められていた</span>という。"
+          "html": "なぜこのような奇妙な愛称で呼ばれるようになったのか、その<span class=\"hl\">由来</span>については現在に至るまで明確には解明されていない。英語圏においては<span class=\"hl\">ブルー・ピーター</span>やブルー・ヘンリーといった名称で呼ばれることもある。"
         },
         {
           "type": "subhead",
-          "text": "文献に残る奇械の系譜"
+          "text": "考案者の使命感"
         },
         {
           "type": "paragraph",
-          "html": "歴史家のフアンクリストバルカルヴィートが記すところでは、猫たちは音の高さに応じてオクターブの<span class=\"hl\">半音単位</span>で精確に並べられていた。また、アタナシウスキルヒャーの普遍音楽論でも紹介され、ローマで君主の<span class=\"hl\">メランコリーを追い払う</span>ために実際に製作されたという伝承が残されている。"
+          "html": "この実用的な器具を発案したのは、一八七六年に肺病院の所長に就任した医師<span class=\"hl\">ペーター・デットバイラー</span>である。ロベルト・コッホによる結核菌発見から間もない一八八九年、彼は学会の場で自ら開発したフラスコを発表した。デットバイラーは咳をする全ての者にこの使用を義務付けることが<span class=\"hl\">聖なる義務</span>であると考えていた。"
+        },
+        {
+          "type": "paragraph",
+          "html": "かつては保養所や博物館に展示されていた関連資料のコレクションは、現在ではスイスの<span class=\"hl\">美術館</span>に大切に保管されている。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「猫オルガン」",
-      "source_image": "画像:La Nature / Wikimedia Commons / Public domain"
+      "source_wiki": "Wikipedia（ドイツ語版）「Blauer Heinrich (Spucknapf)」",
+      "source_image": "画像:Mutiger speer / Wikimedia Commons / CC BY-SA 3.0"
     },
     {
       "category": "日用品・生活用品",
-      "title": "空間を守る捕蠅器の歴史",
-      "keyfact_col1": "室内害虫の駆除",
-      "keyfact_col2": "多彩な捕獲手法",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/3_fly-bottles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 1.25,
+      "title": "伝統的な耳掃除の道具",
+      "keyfact_col1": "東アジアで普及する溝",
+      "keyfact_col2": "江戸時代の高橋図南",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/45/Mimikaki_Ear_pick_8jo_WATANABE_Hachijo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "image_aspect": 1.0,
       "is_ai_illustration": false,
-      "url": "https://fr.wikipedia.org/wiki/Attrape-mouche",
-      "qid": "Q17292",
-      "caption": "ガラス製捕蠅器",
+      "url": "https://ja.wikipedia.org/wiki/%E8%80%B3%E6%8E%BB%E3%81%8D",
+      "qid": "Q285386",
+      "caption": "耳掃除をする男性",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">捕蠅器</span>とは、室内の空間においてハエなどの飛行する害虫の個体数をコントロールするために使用される専用の装置である。一般にはハエやスズメバチ、蛾や蚊などの不快な飛翔昆虫を引き寄せ、捕獲したうえで物理的に処分するか、あるいはそのまま外へ逃がすなどして<span class=\"hl\">生活環境を快適に保つ</span>役割を担っている。"
+          "html": "耳掻きとは、耳の穴の内側を優しくこすって不要な汚れを取り除くための道具である。東アジア系の人々に多く見られる<span class=\"hl\">乾いた性質の耳垢</span>を除去するのに適しており、欧米では粘性のある耳垢が主流であるため<span class=\"hl\">あまり販売されていない</span>。"
         },
         {
           "type": "paragraph",
-          "html": "害虫を駆除するためのアプローチにはさまざまな種類が存在しており、目的に応じて古くから工夫が重ねられてきた。最も直接的な手段として知られるのが<span class=\"hl\">ハエ叩き</span>であり、細い柄の先端に平らなヘラ状の頭部を備えている。このヘッド部分は空気抵抗を軽減させるための<span class=\"hl\">網目状構造</span>になっているのが特徴である。"
+          "html": "日本では先端のすくい出す部分をさじと呼び、反対側には水鳥の羽毛で作られた<span class=\"hl\">梵天</span>という装飾が取り付けられている。細いくびれ部分が生み出す<span class=\"hl\">絶妙なしなり</span>によって、力の入れ具合を細かく調節できる構造になっている。"
         },
         {
           "type": "subhead",
-          "text": "粘着と容器の仕組み"
+          "text": "歴史と文化的背景"
         },
         {
           "type": "paragraph",
-          "html": "ハエ叩き以外の代表的な手法として、特殊な<span class=\"hl\">粘着剤</span>を利用して虫を動けなくさせるリボン状の粘着テープがある。また、<span class=\"hl\">ガラス製の容器</span>を用いて誘い込む仕組みの道具も開発され、無人であっても害虫を捉え続ける利点を持っている。"
+          "html": "日本における最初の記録は簪に由来するとされ、江戸時代の享保年間には<span class=\"hl\">高橋図南</span>によって発明されたと伝えられている。かつては専門の職人が存在し、現在でも親しい間柄で行われる<span class=\"hl\">愛情表現の一つ</span>として深く定着している。"
+        },
+        {
+          "type": "paragraph",
+          "html": "過剰な使用は外耳道を傷つける原因となるため、医学的には月に一回程度の<span class=\"hl\">適度な頻度</span>が推奨されている。"
         }
       ],
-      "source_wiki": "Wikipedia（フランス語版）「Attrape-mouche」",
-      "source_image": "画像:Sebasstian / Wikimedia Commons / CC BY-SA 4.0"
+      "source_wiki": "Wikipedia（日本語版）「耳掻き」",
+      "source_image": "画像:8joKeaton / Wikimedia Commons / CC BY-SA 4.0"
     },
     {
-      "category": "食べ物・飲み物",
-      "title": "保存と運搬の固形茶",
-      "keyfact_col1": "唐代からの歴史",
-      "keyfact_col2": "多彩な形状展開",
-      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/110601_204646.jpg/1280px-110601_204646.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "image_aspect": 1.333,
+      "category": "遊び・スポーツ",
+      "title": "イルカを模した泳法技術",
+      "keyfact_col1": "両脚を垂直に動かす",
+      "keyfact_col2": "一九八八年の競技会",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Michael-Phelps-dolphin-kick.png/1280px-Michael-Phelps-dolphin-kick.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.35,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E7%B7%8A%E5%9C%A7%E8%8C%B6",
-      "qid": "Q1204167",
-      "caption": "様々な形の緊圧茶",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%89%E3%83%AB%E3%83%95%E3%82%A3%E3%83%B3%E3%82%AD%E3%83%83%E3%82%AF",
+      "qid": "Q98123567",
+      "caption": "水中でのドルフィンキック",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "<span class=\"hl\">緊圧茶</span>とは、茶葉を圧力によって<span class=\"hl\">圧縮し固めた形状</span>を持つ中国茶の総称であり、団茶や固形茶とも呼ばれる。製茶の段階で茶葉を固める基本茶と位置づけられており、ばばらにほぐれた状態の散茶とは対照的な存在である。温暖多湿な地域で生産される茶を遠方へ安全に運ぶための知恵として古くから発展してきた。"
+          "html": "ドルフィンキックは水泳の<span class=\"hl\">推進力を高める</span>ためのキック動作であり、主にスタートやターンの際、あるいはバタフライ泳法の一部として行われる。その名称は、泳いでいる<span class=\"hl\">イルカの滑らかな動き</span>に酷似していることに由来している。"
         },
         {
           "type": "paragraph",
-          "html": "茶が製造され始めた当時の輸送技術では、散茶のまま運ぶと途中で<span class=\"hl\">湿気を吸って</span>品質が落ちたり、激しい揺れで少しずつ砕けてしまうという大きな課題があった。<span class=\"hl\">長期保存の難しさ</span>をも同時に解決するため、茶葉を固形へと成形する技術が確立された。唐代から宋代にかけては団茶と呼ばれる形態が主流を占めていた。"
+          "html": "選手が両脚を同時に<span class=\"hl\">垂直方向へ動かす</span>ことで、体に波を送り出して前進する仕組みとなっている。この技術は比較的小さな力で大きな推進力を生み出しながら、同時に<span class=\"hl\">水の抵抗を効果的に抑えられる</span>という利点を持っている。"
         },
         {
           "type": "subhead",
-          "text": "餅茶と沱茶の構造"
+          "text": "ルール変更の歴史"
         },
         {
           "type": "paragraph",
-          "html": "現在でも多様な形状が流通しており、丸餅を模した<span class=\"hl\">餅茶</span>は直径約20センチメートル、重さ約350グラムが一般的なサイズである。また一九一七年に開発された<span class=\"hl\">沱茶</span>は、お椀のような独特の形をしており、特定の水源の近くで親しまれてきた歴史を持つ。"
+          "html": "この泳法が世界的に注目を集める契機となったのは、一九八八年の<span class=\"hl\">ソウルオリンピック</span>における背泳ぎの決勝レースであった。複数の選手がスタート直後に長距離のキックを披露したため、国際連盟は距離を<span class=\"hl\">十五メートルに制限</span>した。"
+        },
+        {
+          "type": "paragraph",
+          "html": "平泳ぎの種目ではルール上、ターン後に<span class=\"hl\">一度だけ行うことが認められており</span>、違反した場合は失格となる。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「緊圧茶」",
-      "source_image": "画像:静葉 / Wikimedia Commons / CC BY-SA 3.0"
+      "source_wiki": "Wikipedia（日本語版）「ドルフィンキック」",
+      "source_image": "画像:Youtube:MP Michael Phelps / Wikimedia Commons / CC BY-SA 3.0"
     }
   ],
   "mini_trivia": {
-    "title": "バターランプの秘密",
-    "text": "チベット仏教の寺院で広く使われるバターランプは、かつてヤクのバターを燃料にして灯りをともす伝統的な燭台である。ランプの灯りは周囲の闇を払うだけでなく、物質を清らかな光へと変える修行の象徴とされる。しかしその一方で、過去には多くの歴史的寺院を焼き尽くす惨事を引き起こしてきたため、現在は石床の中庭に厳重に制限されている。",
-    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Tibetan_Butter_Lamp.JPG/1280px-Tibetan_Butter_Lamp.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "激走チーズ祭り",
+    "text": "イギリスの丘から巨大なチーズを転がし、それを参加者たちが猛スピードで追いかけて駆け下りる伝統的な行事である。チーズの速度は時速百十キロメートルを超えることもあり、人間が追いつくことは不可能で観客をなぎ倒すほどの危険な勢いを持つ。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg/1280px-A_race_at_the_Cooper%27s_Hill_Cheese_Rolling_and_Wake%2C_on_Cooper%27s_Hill%2C_Brockworth%2C_Gloucestershire%2C_on_27_May_2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "is_ai_illustration": false,
-    "image_caption": "（バターランプ）",
-    "url": "https://en.wikipedia.org/wiki/Butter_lamp",
-    "qid": "Q1958845",
-    "source_wiki": "Wikipedia（英語版）「Butter lamp」",
-    "source_image": "画像:Chris Fynn / Wikimedia Commons / CC BY-SA 3.0"
+    "image_caption": "（急斜面を駆ける人々）",
+    "url": "https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%BC%E3%82%BA%E8%BB%A2%E3%81%8C%E3%81%97%E7%A5%AD%E3%82%8A",
+    "qid": "Q240682",
+    "source_wiki": "Wikipedia（日本語版）「チーズ転がし祭り」",
+    "source_image": "画像:Dave Farrance / Wikimedia Commons / CC BY-SA 3.0"
   },
   "tomorrow_preview": [
-    "青き携帯用痰壺の歴史",
-    "耳掻きが適した人種",
-    "ドルフィンキックの由来"
+    "近所を困らせる驚きの仕返し住宅",
+    "南米で生まれた謎多き危険な職業",
+    "口笛だけで会話するカナリア諸島"
   ]
 }
