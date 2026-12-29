@@ -1,130 +1,118 @@
 {
-  "date_str": "2026.12.29（火）",
-  "tomorrow_str": "2026.12.30（水）",
+  "date_str": "2026.12.30（水）",
+  "tomorrow_str": "2026.12.31（木）",
   "articles": [
     {
+      "category": "芸術・娯楽",
+      "title": "香りを放つ映画の試み",
+      "keyfact_col1": "三十種の香気",
+      "keyfact_col2": "一九六〇年公開",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Aroma-scope.jpg/1280px-Aroma-scope.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 1.333,
+      "is_ai_illustration": false,
+      "url": "https://en.wikipedia.org/wiki/Smell-O-Vision",
+      "qid": "Q362072",
+      "caption": "アロマスコープの番号指示カード",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "映画の上映中に劇中の展開に合わせて<span class=\"hl\">自動で香りを放つシステム</span>として開発されたのが、<span class=\"hl\">ハンス・ラウベ</span>が考案した技術である。一九六〇年に公開された映画<span class=\"hl\">スセント・オブ・ミステリー</span>において唯一の公式な披露目が行われた。映画プロデューサーの息子であるマイク・トッド・ジュニアが製作に関わり、劇中のサウンドトラックから信号を受け取って劇場座席に送り込む仕組みになっていた。"
+        },
+        {
+          "type": "paragraph",
+          "html": "このような娯楽における香り演出の歴史は古く、<span class=\"hl\">一八六八年</span>にロンドンの劇場で香り成分が噴霧された事例が確認されている。映画での活用も有声映画が普及する前の<span class=\"hl\">一九〇六年</span>まで遡り、一九五三年のゼネラル・エレクトリック社による試みや、一九五九年の競合システムなども登場した。ジョン・ウォーターズ監督が一九八一年作でスクラッチカードを用いたオマージュを捧げるなど、後世にも影響を残した。"
+        },
+        {
+          "type": "subhead",
+          "text": "歴史に残る香りの演出技術"
+        },
+        {
+          "type": "paragraph",
+          "html": "劇場内にあらかじめ<span class=\"hl\">三十種類もの香り</span>を仕込み、座席へ直接噴射するという大掛かりな趣向であったが、観客の間で広く定着することはなかった。演出と香りのタイミングを完璧に同期させることの難しさや、座席に残る匂いの問題など<span class=\"hl\">技術的なハードル</span>が高かったためである。それでも映画史のなかに異色の試みとして大きな足跡を残すことになった。"
+        }
+      ],
+      "source_wiki": "Wikipedia（英語版）「Smell-O-Vision」",
+      "source_image": "画像:Gmhofmann / Wikimedia Commons / CC BY-SA 3.0"
+    },
+    {
+      "category": "歴史・考古学",
+      "title": "遺体を運んだ専用の鉄道",
+      "keyfact_col1": "五十四年十一月",
+      "keyfact_col2": "三十七キロ遠方",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/London_Necropolis_railway_station_2026-09-05.jpg/960px-London_Necropolis_railway_station_2026-09-05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 0.562,
+      "is_ai_illustration": false,
+      "url": "https://en.wikipedia.org/wiki/London_Necropolis_Railway",
+      "qid": "Q6670619",
+      "caption": "旧ロンドンネクロポリス駅舎",
+      "body_blocks": [
+        {
+          "type": "paragraph",
+          "html": "ロンドン・ネクロポリス鉄道は、<span class=\"hl\">一八五四年一一月</span>にロンドン・ネクロポリス会社によって開業した<span class=\"hl\">専用の路線</span>である。首都ロンドンと、南西方向へ三十七キロメートル離れたブルックウッドに新設された広大な墓地との間で、遺体と遺族を一緒に輸送することを目的としていた。当時のロンドンで急増する埋葬問題に対処するため、都市から離れた場所に<span class=\"hl\">世界最大級の墓地</span>を造り、鉄道で結ぶ一大事業として計画された。"
+        },
+        {
+          "type": "paragraph",
+          "html": "鉄道の運行にあたっては、既存のロンドン・アンド・サウス・ウェスタン鉄道の線路を活用しつつ、専用の支線や乗り場が整備された。ロンドンの<span class=\"hl\">ウォータルーに設置された専用駅</span>から列車が出発し、霊柩車と乗客を乗せて目的地へと向かう仕組みになっていた。墓地に到着すると列車は専用の支線にバックで入り、埋葬の宗教宗派に応じて分けられた<span class=\"hl\">異なる駅</span>へとそれぞれ乗り入れる形をとっていた。"
+        },
+        {
+          "type": "subhead",
+          "text": "宗派ごとに分かれた駅構造"
+        },
+        {
+          "type": "paragraph",
+          "html": "墓地側には国教会である<span class=\"hl\">聖公会用の駅</span>と、それ以外の<span class=\"hl\">非国教徒や独自の儀式</span>を希望する人々のための駅が用意されていた。これにより宗教的な対立や儀式の違いに配慮した厳かな輸送が可能となった。鉄道と巨大墓地を直結させるこの独特なインフラ事業は、当時の都市計画における画期的な試みであったが、時代の変化とともにその役目を終えていくことになった。"
+        }
+      ],
+      "source_wiki": "Wikipedia（英語版）「London Necropolis Railway」",
+      "source_image": "関連画像:The wub / Wikimedia Commons / CC BY-SA 4.0"
+    },
+    {
       "category": "文化・風習",
-      "title": "親指で爪弾くアフリカの古楽器",
-      "keyfact_col1": "起源三千年前",
-      "keyfact_col2": "精霊と交信",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Earthsound_Kalimba.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 1.2,
+      "title": "窓から愛を伝える伝統行事",
+      "keyfact_col1": "南部独逸の風習",
+      "keyfact_col2": "梯子を使う密会",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/A_Buzzi_Der_fliehende_Liebhaber.jpg/1280px-A_Buzzi_Der_fliehende_Liebhaber.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "image_aspect": 0.77,
       "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%AA%E3%83%B3%E3%83%90",
-      "qid": "Q1467960",
-      "caption": "木板に金属棒を並べたカリンバ",
+      "url": "https://de.wikipedia.org/wiki/Fensterln",
+      "qid": "Q4356963",
+      "caption": "窓辺の密会を描いた絵画",
       "body_blocks": [
         {
           "type": "paragraph",
-          "html": "カリンバは、木製の板や共鳴箱の上に並べた細い棒を親指の爪で弾いて音を鳴らす、アフリカ発祥の伝統的な楽器だ。「サムピアノ」や「ハンドオルゴール」とも呼ばれ、ヨーロッパで親しまれる<span class=\"hl\">オルゴールのルーツ</span>になったとも言われている。"
+          "html": "フェンスターテルンとは、<span class=\"hl\">ドイツ南部やオーストリア西部</span>といった地域において歴史的に行われていた、かつての<span class=\"hl\">求愛の伝統的な習慣</span>を指す言葉である。夜間に若い男性がこっそりと恋人のもとを訪れるものであり、家の壁にかけられた<span class=\"hl\">梯子を使って</span>２階などの窓へと登るスタイルが特徴とされていた。当時は若者たちの間で行き交う一般的な courting の形態の一つとして広く知られていた。"
         },
         {
           "type": "paragraph",
-          "html": "学術上は<span class=\"hl\">ラメラフォン</span>と総称されるが、普及した商品名が通称として定着した。棒の材質は鉄や竹など様々で、<span class=\"hl\">本数に決まりはない</span>。音を豊かにするため棒に金属片を添えたり、箱にビンのふたや貝殻を取り付けて振るだけで鳴る工夫も施される。"
+          "html": "この風習の背景には<span class=\"hl\">ガスライゲヘン</span>と呼ばれる前段階のやり取りが存在し、男たちが窓の外から<span class=\"hl\">定型句を語りかけ</span>、室内の女性側がそれに伝統的な文句で応じるという作法があった。当時、農村の娘たちは同じ部屋で寝起きすることが多く、窓の外からの会話が主であった。そのため実際に女性の寝室へと侵入することは本来のルールにおいて例外的な行為とみなされていた。"
         },
         {
           "type": "subhead",
-          "text": "先祖の霊を呼ぶ神聖な儀式"
+          "text": "厳格な村の掟と法的処罰"
         },
         {
           "type": "paragraph",
-          "html": "ジンバブエの人口の82パーセントを占める<span class=\"hl\">ショナ族</span>の間では、「ムビラ」と呼ばれ太古から神聖視されてきた。楽器の起源は<span class=\"hl\">3000年ほど前</span>に遡り、竹製から始まった。金属製のものも1300年ほど前には存在していたことが確認されている。"
-        },
-        {
-          "type": "paragraph",
-          "html": "ショナ族は凶作や災難が起きると先祖の助言を仰ぐため儀式を開く。霊媒師がムビラの音色で<span class=\"hl\">トランス状態</span>に陥り、憑依した先祖が忠告を授ける。伝統的な調律は西洋の音階とは異なり、中央が低く端ほど高い。人々は夜明けまでその旋律に合わせて踊り明かした。"
+          "html": "厳格な村の道徳律が存在した時代において、行き過ぎた侵入行為は<span class=\"hl\">軽率な行為として見なされ</span>、時には<span class=\"hl\">裁判で罰せられる</span>対象ともなった。未婚の男女間における性的な関係の発展を指す隠語として使われることもあったが、厳密なルールと地域社会の監視のもとで一定の範囲内においてのみ許容されていた独特な歴史的文化の名残りである。"
         }
       ],
-      "source_wiki": "Wikipedia（日本語版）「カリンバ」",
-      "source_image": "画像:１３２人目 at Japanese Wikipedia / Wikimedia Commons / CC BY-SA 3.0"
-    },
-    {
-      "category": "奇妙な事物・珍現象",
-      "title": "飢えに憑かれた驚異の大食兵士",
-      "keyfact_col1": "猫百七十四匹",
-      "keyfact_col2": "配給十倍消費",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/88/HMS_Donegal_engaging_Jupiter_at_San_Domingo.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 0.624,
-      "is_ai_illustration": false,
-      "url": "https://en.wikipedia.org/wiki/Charles_Domery",
-      "qid": "Q2088539",
-      "caption": "ドムリーが乗った軍艦の海戦画",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "18世紀末のヨーロッパで、異常極まりない食欲によって軍と医療界を震撼させた兵士がいた。ポーランド生まれの<span class=\"hl\">シャルル・ドムリー</span>である。対仏大同盟の戦争で当初プロイセン軍に属したが、食糧配給が少なすぎることに耐えかねて<span class=\"hl\">フランス軍へ寝返った</span>。"
-        },
-        {
-          "type": "paragraph",
-          "html": "フランス軍に身を置いたドムリーは極めて健康体だったが、常に飢餓感に苛まれていた。パリ近郊の駐屯地では1年間に<span class=\"hl\">174匹もの猫</span>を平らげた記録が残る。野菜を嫌ったものの、他に食べる物がない時は毎日1.8から2.3キログラムの<span class=\"hl\">生草を腹に収めた</span>。"
-        },
-        {
-          "type": "subhead",
-          "text": "捕虜収容所を震撼させた胃袋"
-        },
-        {
-          "type": "paragraph",
-          "html": "フランスの軍艦オッシュに乗務した際、砲撃で<span class=\"hl\">切断された乗組員の脚</span>をその場で喰らおうとし、他の水兵たちが慌てて奪い返す騒動まで起こした。1799年2月に艦がイギリス軍に捕獲されると、ドムリーは捕虜としてリヴァプールに収容されることになった。"
-        },
-        {
-          "type": "paragraph",
-          "html": "収容所で彼は通常の10倍もの配給食を与えられたが、それでも満腹にならず、敷地内の猫や少なくとも20匹のネズミ、さらには照明用の<span class=\"hl\">ロウソクまで</span>次々と胃袋へ流し込んだ。底知れぬ飢渇を抱えた男の奇態は、敵国軍医たちをも大いに仰天させたのである。"
-        }
-      ],
-      "source_wiki": "Wikipedia（英語版）「Charles Domery」",
-      "source_image": "画像:Nicholas Pocock / Wikimedia Commons / Public domain"
-    },
-    {
-      "category": "発明・技術",
-      "title": "雑誌の付録を飾った薄型レコード",
-      "keyfact_col1": "塩ビ製極薄盤",
-      "keyfact_col2": "昭和の子供熱狂",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/85/Sonosheet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-      "image_aspect": 1.052,
-      "is_ai_illustration": false,
-      "url": "https://ja.wikipedia.org/wiki/%E3%82%BD%E3%83%8E%E3%82%B7%E3%83%BC%E3%83%88",
-      "qid": "Q2288072",
-      "caption": "赤く薄いソノシートの実物",
-      "body_blocks": [
-        {
-          "type": "paragraph",
-          "html": "<span class=\"hl\">ソノシート</span>は、塩化ビニールを主成分として作られた極めて薄い録音盤である。通常の硬いレコードと違って手で<span class=\"hl\">容易に曲げられる</span>ほど柔らかく、軽量で安価に大量生産できる特性から、昭和の雑誌付録やメッセージカードなどに幅広く活用された。"
-        },
-        {
-          "type": "paragraph",
-          "html": "1950年代後半から60年代前半の日本では、労働者の月収が1万数千円だったのに対し、LP盤は1500〜3000円と<span class=\"hl\">高級品だった</span>。安価なソノシートは手軽な代用品として熱烈に迎えられ、当初の片面モノラルから両面盤やステレオ盤へと進化を遂げた。"
-        },
-        {
-          "type": "subhead",
-          "text": "音の出る雑誌が巻き起こした旋風"
-        },
-        {
-          "type": "paragraph",
-          "html": "1959年に初の付録つき雑誌が登場し、同年に朝日ソノプレスが「音の出る雑誌」と銘打って『<span class=\"hl\">月刊朝日ソノラマ</span>』を創刊した。やがて1964年に漫画や主題歌を収録した雑誌が売り出されると、テレビアニメや特撮のブームと連動して子供たちの間で<span class=\"hl\">爆発的な人気</span>を博す。"
-        },
-        {
-          "type": "paragraph",
-          "html": "紙芝居や絵本と音声を合体させた画期的なメディアとして家庭に定着し、海を越えたイギリスでは<span class=\"hl\">ビートルズ</span>が1963年からファンクラブ会員向けの特別盤として配布した。薄いプラスチックシートは、庶民が日常的に音を楽しむ文化の扉を大きく開いた。"
-        }
-      ],
-      "source_wiki": "Wikipedia（日本語版）「ソノシート」",
-      "source_image": "画像:Wikimedia Commons / CC BY-SA 3.0"
+      "source_wiki": "Wikipedia（ドイツ語版）「Fensterln」",
+      "source_image": "画像:A. Buzzi / Wikimedia Commons / Public domain"
     }
   ],
   "mini_trivia": {
-    "title": "窓から吊るす赤ちゃん用の檻",
-    "text": "1900年代初頭の欧米では、結核予防に新鮮な空気と日光浴が不可欠と信じられ、アパートの窓外に金網の檻を突き出す「ベビー・ケージ」が考案された。後の大統領夫人エレノア・ルーズベルトも1908年に自宅窓へ設置したが、泣き叫ぶ赤子の声に驚いた近隣住民から虐待通報の警告を受ける羽目になった。",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/US1448235_Portable_Baby_Cage_Fig_1.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "title": "唾液が染みる敷石の秘密",
+    "text": "シュプックシュタインはドイツの都市にある処刑場の跡地に埋め込まれた敷石の呼び名である。かつて死刑が執行された場所に由来し、訪れた人々がその石に向かって唾を吐きかける奇妙な風習が長く続いてきた。かつて大量殺人を犯した罪人への怒りや嫌悪の象徴として残され、現在でも街の歴史を伝える異色のモニュメントとしてひそかに存在し続けている。",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Spuckstein.jpg/960px-Spuckstein.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "is_ai_illustration": false,
-    "image_caption": "（窓用ベビーケージ特許図）",
-    "url": "https://en.wikipedia.org/wiki/Baby_cage",
-    "qid": "Q56318396",
-    "source_wiki": "Wikipedia（英語版）「Baby cage」",
-    "source_image": "画像:Inventor Emma Read, by Watson E. Coleman Attorney. / Wikimedia Commons / Public domain"
+    "image_caption": "（地面の敷石）",
+    "url": "https://de.wikipedia.org/wiki/Spuckstein",
+    "qid": "Q2314356",
+    "source_wiki": "Wikipedia（ドイツ語版）「Spuckstein」",
+    "source_image": "関連画像:This image is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reu / Wikimedia Commons / CC BY-SA 4.0"
   },
   "tomorrow_preview": [
-    "死者と会葬者を運ぶ専用鉄道",
-    "映画の場面に匂いを放つ技術",
-    "梯子で娘の窓へ忍び寄る求婚"
+    "飛行機の忘れ物が集まる巨大店",
+    "不気味な音を鳴らすアステカの笛",
+    "放射線を売り物にした危険な特許薬"
   ]
 }
